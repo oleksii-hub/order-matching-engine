@@ -12,6 +12,7 @@ option(OME_ENABLE_SANITIZERS "Enable sanitizers in supported builds" OFF)
 
 add_library(ome_core
         src/order_book.cpp
+        src/price_level.cpp
 )
 
 add_library(ome::core ALIAS ome_core)
