@@ -10,14 +10,17 @@ set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 
 FetchContent_MakeAvailable(googletest)
 
-#add_executable(ome_tests
-#)
-#
-#target_link_libraries(ome_tests
-#        PRIVATE
-#        ome::core
-#        GTest::gtest_main
-#)
+add_executable(ome_tests
+        quantity/quantity_tests.cpp
+        test_order_validation.cpp
+        test_order_book.cpp
+)
+
+target_link_libraries(ome_tests
+        PRIVATE
+        ome::core
+        GTest::gtest_main
+)
 
 include(GoogleTest)
-#gtest_discover_tests(ome_tests)
+gtest_discover_tests(ome_tests)

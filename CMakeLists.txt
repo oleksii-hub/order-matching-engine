@@ -12,14 +12,15 @@ option(OME_ENABLE_SANITIZERS "Enable sanitizers in supported builds" OFF)
 
 add_library(ome_core
         src/order_book.cpp
-        src/price_level.cpp
+        src/book/price_level.cpp
+        include/matching/matching_engine.hpp
 )
 
 add_library(ome::core ALIAS ome_core)
 
 target_compile_features(ome_core
         PUBLIC
-        cxx_std_20
+        cxx_std_23
 )
 
 target_include_directories(ome_core

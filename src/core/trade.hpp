@@ -1,11 +1,11 @@
 #ifndef ORDER_MATCHING_ENGINE_TRADE_HPP
 #define ORDER_MATCHING_ENGINE_TRADE_HPP
 
-#include "order/order_id.hpp"
-#include "price/price.hpp"
-#include "quantity.hpp"
-#include "sequence_number.hpp"
-#include "trade_id.hpp"
+#include "../../include/matching/order/order_id.hpp"
+#include "../../include/matching/price/price.hpp"
+#include "../../include/matching/quantity.hpp"
+#include "../../include/matching/sequence_number.hpp"
+#include "../../include/matching/trade_id.hpp"
 
 struct Trade {
     TradeId trade_id_;

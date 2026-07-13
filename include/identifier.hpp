@@ -4,7 +4,7 @@
 #include <compare>
 #include <concepts>
 
-template<typename Tag, std::integral ValueType, ValueType InvalidType>
+template<typename, std::integral ValueType, ValueType InvalidType>
 class Identifier
 {
 public:

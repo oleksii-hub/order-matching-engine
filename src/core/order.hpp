@@ -1,7 +1,7 @@
 #ifndef ORDER_MATCHING_ENGINE_ORDER_HPP
 #define ORDER_MATCHING_ENGINE_ORDER_HPP
 
-#include "order_id.hpp"
+#include "../../include/matching/order/order_id.hpp"
 #include "matching/price/price.hpp"
 #include "matching/quantity.hpp"
 #include "matching/sequence_number.hpp"
@@ -15,8 +15,8 @@ struct Order {
     Quantity remaining_quantity_;
     SequenceNumber sequence_number_;
 
-    void reduce_quantity(Quantity quantity) noexcept {
-        if (quantity < 0 || remaining_quantity_ == 0) {
+    void reduce_quantity(const Quantity quantity) noexcept {
+        if (quantity < Quantity::zero() || remaining_quantity_.is_zero()) {
             return;
         }
 
@@ -28,7 +28,7 @@ struct Order {
     }
 
     [[nodiscard]] constexpr bool is_filled() const noexcept {
-        return remaining_quantity_ == 0;
+        return remaining_quantity_.is_zero();
     }
 };
 
