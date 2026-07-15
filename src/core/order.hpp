@@ -1,11 +1,11 @@
 #ifndef ORDER_MATCHING_ENGINE_ORDER_HPP
 #define ORDER_MATCHING_ENGINE_ORDER_HPP
 
-#include "../../include/matching/order/order_id.hpp"
-#include "matching/price/price.hpp"
-#include "matching/quantity.hpp"
-#include "matching/sequence_number.hpp"
-#include "matching/side.hpp"
+#include "core/order_id.hpp"
+#include "core/price.hpp"
+#include "core/quantity.hpp"
+#include "core/side.hpp"
+#include "utils/sequence_number.hpp"
 
 struct Order {
     OrderId id_;

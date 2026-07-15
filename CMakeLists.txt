@@ -11,9 +11,10 @@ option(OME_ENABLE_WARNINGS "Enable compiler warnings" ON)
 option(OME_ENABLE_SANITIZERS "Enable sanitizers in supported builds" OFF)
 
 add_library(ome_core
-        src/order_book.cpp
+        src/book/order_book.cpp
         src/book/price_level.cpp
-        include/matching/matching_engine.hpp
+        src/matching/matching_engine.hpp
+        src/matching/matching_engine.cpp
 )
 
 add_library(ome::core ALIAS ome_core)
@@ -25,7 +26,7 @@ target_compile_features(ome_core
 
 target_include_directories(ome_core
         PUBLIC
-        ${PROJECT_SOURCE_DIR}/include
+        ${PROJECT_SOURCE_DIR}/src
 )
 
 if (OME_ENABLE_WARNINGS)

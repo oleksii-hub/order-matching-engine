@@ -1,10 +1,10 @@
 #ifndef ORDER_MATCHING_ENGINE_ORDERREQUEST_HPP
 #define ORDER_MATCHING_ENGINE_ORDERREQUEST_HPP
 
-#include "matching/side.hpp"
-#include "order_id.hpp"
-#include "matching/price/price.hpp"
-#include "matching/quantity.hpp"
+#include "core/side.hpp"
+#include "core/order_id.hpp"
+#include "core/price.hpp"
+#include "core/quantity.hpp"
 
 struct OrderRequest {
     OrderId id;
