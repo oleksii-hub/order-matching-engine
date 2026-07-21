@@ -7,9 +7,9 @@
 #include "utils/sequence_number.hpp"
 
 class OrderBook;
-class Trade;
-class OrderRequest;
-struct Order;
+struct Trade;
+struct OrderRequest;
+class Order;
 
 enum class OrderError {
     invalidQuantity,

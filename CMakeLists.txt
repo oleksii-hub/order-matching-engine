@@ -15,6 +15,7 @@ add_library(ome_core
         src/book/price_level.cpp
         src/matching/matching_engine.hpp
         src/matching/matching_engine.cpp
+        src/utils/assert.hpp
 )
 
 add_library(ome::core ALIAS ome_core)

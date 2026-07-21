@@ -9,7 +9,7 @@
 struct OrderRequest {
     OrderId id;
     Side side;
-    Price price{};
+    Price price;
     Quantity quantity{};
 };
 

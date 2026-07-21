@@ -15,7 +15,7 @@ TEST(MatchingNoMatchTest, NoMatch_BuyOrderEmptyBook_RestsInBook) {
     ASSERT_TRUE(trades.value().empty());
     ASSERT_EQ(orderBook.best_bid_price(), Price{50});
     ASSERT_NE(orderBook.front(Side::Bid), nullptr);
-    ASSERT_EQ(orderBook.front(Side::Bid)->remaining_quantity_, Quantity{100});
+    ASSERT_EQ(orderBook.front(Side::Bid)->remaining_quantity(), Quantity{100});
 }
 
 TEST(MatchingNoMatchTest, NoMatch_SellOrderEmptyBook_RestsInBook) {
@@ -28,7 +28,7 @@ TEST(MatchingNoMatchTest, NoMatch_SellOrderEmptyBook_RestsInBook) {
     ASSERT_TRUE(trades.value().empty());
     ASSERT_EQ(orderBook.best_ask_price(), Price{50});
     ASSERT_NE(orderBook.front(Side::Ask), nullptr);
-    ASSERT_EQ(orderBook.front(Side::Ask)->remaining_quantity_, Quantity{100});
+    ASSERT_EQ(orderBook.front(Side::Ask)->remaining_quantity(), Quantity{100});
 }
 
 TEST(MatchingNoMatchTest, NoMatch_BidBelowAsk_BothRest) {
@@ -48,9 +48,9 @@ TEST(MatchingNoMatchTest, NoMatch_BidBelowAsk_BothRest) {
     ASSERT_EQ(orderBook.best_ask_price(), Price{51});
     ASSERT_EQ(orderBook.best_bid_price(), Price{50});
     ASSERT_NE(orderBook.front(Side::Ask), nullptr);
-    ASSERT_EQ(orderBook.front(Side::Ask)->remaining_quantity_, Quantity{1});
+    ASSERT_EQ(orderBook.front(Side::Ask)->remaining_quantity(), Quantity{1});
     ASSERT_NE(orderBook.front(Side::Bid), nullptr);
-    ASSERT_EQ(orderBook.front(Side::Bid)->remaining_quantity_, Quantity{1});
+    ASSERT_EQ(orderBook.front(Side::Bid)->remaining_quantity(), Quantity{1});
 }
 
 TEST(MatchingNoMatchTest, NoMatch_BidEqualsAsk_DoesMatch) {

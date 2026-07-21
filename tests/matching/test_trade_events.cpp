@@ -1,7 +1,6 @@
 #include <gtest/gtest.h>
 
 #include <array>
-#include <cstddef>
 
 #include <book/order_book.hpp>
 #include <core/order_request.hpp>

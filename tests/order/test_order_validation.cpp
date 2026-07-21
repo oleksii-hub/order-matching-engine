@@ -42,27 +42,11 @@ TEST(TestOrderValidation, InvalidOrder_ZeroQuantity_IsRejected) {
 }
 
 TEST(TestOrderValidation, InvalidOrder_ZeroPrice_IsRejected) {
-    OrderRequest buyOrder{OrderId{1}, Side::Ask, Price{0}, Quantity{10}};
-    OrderBook orderBook;
-    MatchingEngine engine(orderBook);
-
-    EXPECT_NO_THROW({
-        const auto trades = engine.submit(buyOrder);
-        EXPECT_FALSE(trades.has_value());
-        EXPECT_EQ(trades.error(), OrderError::invalidPrice);
-    });
+    EXPECT_DEATH({ [[maybe_unused]] Price price{0}; }, "OME_ASSERT failed");
 }
 
 TEST(TestOrderValidation, InvalidOrder_NegativePrice_IsRejected) {
-    OrderRequest buyOrder{OrderId{1}, Side::Ask, Price{-5}, Quantity{10}};
-    OrderBook orderBook;
-    MatchingEngine engine(orderBook);
-
-    EXPECT_NO_THROW({
-        const auto trades = engine.submit(buyOrder);
-        EXPECT_FALSE(trades.has_value());
-        EXPECT_EQ(trades.error(), OrderError::invalidPrice);
-    });
+    EXPECT_DEATH({ [[maybe_unused]] Price price{-5}; }, "OME_ASSERT failed");
 }
 
 TEST(TestOrderValidation, InvalidOrder_EmptyId_IsRejected) {

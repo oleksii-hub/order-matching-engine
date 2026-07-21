@@ -1,6 +1,5 @@
 #include <gtest/gtest.h>
 
-#include <cstddef>
 #include <cstdint>
 
 #include <matching/matching_engine.hpp>
@@ -85,8 +84,8 @@ TEST_F(MatchingSequential, Sequential_IncomingOrderSweepsThroughLevels) {
 
     const auto restingBids = orderBook.bid_orders_at(Price{55});
     ASSERT_EQ(restingBids.size(), 1);
-    EXPECT_EQ(restingBids.front().id_, OrderId{4});
-    EXPECT_EQ(restingBids.front().remaining_quantity_, Quantity{50});
+    EXPECT_EQ(restingBids.front().order_id(), OrderId{4});
+    EXPECT_EQ(restingBids.front().remaining_quantity(), Quantity{50});
 }
 
 TEST_F(MatchingSequential, Sequential_InterleavedBuysAndSells) {
@@ -115,8 +114,8 @@ TEST_F(MatchingSequential, Sequential_InterleavedBuysAndSells) {
 
     const auto remainingBids = orderBook.bid_orders_at(Price{50});
     ASSERT_EQ(remainingBids.size(), 1);
-    EXPECT_EQ(remainingBids.front().id_, OrderId{1});
-    EXPECT_EQ(remainingBids.front().remaining_quantity_, Quantity{100});
+    EXPECT_EQ(remainingBids.front().order_id(), OrderId{1});
+    EXPECT_EQ(remainingBids.front().remaining_quantity(), Quantity{100});
 }
 
 TEST_F(MatchingSequential, Sequential_ManyOrdersSameLevel_DrainedSequentially) {
@@ -168,16 +167,16 @@ TEST_F(MatchingSequential, Sequential_BookDepthAfterMixedActivity) {
     const auto bidsAt49Before = orderBook.bid_orders_at(Price{49});
     ASSERT_EQ(bidsAt50Before.size(), 1);
     ASSERT_EQ(bidsAt49Before.size(), 1);
-    EXPECT_EQ(bidsAt50Before.front().remaining_quantity_, Quantity{100});
-    EXPECT_EQ(bidsAt49Before.front().remaining_quantity_, Quantity{100});
+    EXPECT_EQ(bidsAt50Before.front().remaining_quantity(), Quantity{100});
+    EXPECT_EQ(bidsAt49Before.front().remaining_quantity(), Quantity{100});
 
     ASSERT_EQ(orderBook.best_ask_price(), Price{51});
     const auto asksAt51Before = orderBook.ask_orders_at(Price{51});
     const auto asksAt52Before = orderBook.ask_orders_at(Price{52});
     ASSERT_EQ(asksAt51Before.size(), 1);
     ASSERT_EQ(asksAt52Before.size(), 1);
-    EXPECT_EQ(asksAt51Before.front().remaining_quantity_, Quantity{50});
-    EXPECT_EQ(asksAt52Before.front().remaining_quantity_, Quantity{100});
+    EXPECT_EQ(asksAt51Before.front().remaining_quantity(), Quantity{50});
+    EXPECT_EQ(asksAt52Before.front().remaining_quantity(), Quantity{100});
 
     const auto trades = matchingEngine.submit(
         OrderRequest{OrderId{5}, Side::Bid, Price{52}, Quantity{150}});
@@ -195,9 +194,9 @@ TEST_F(MatchingSequential, Sequential_BookDepthAfterMixedActivity) {
     const auto bidsAt49After = orderBook.bid_orders_at(Price{49});
     ASSERT_EQ(bidsAt50After.size(), 1);
     ASSERT_EQ(bidsAt49After.size(), 1);
-    EXPECT_EQ(bidsAt50After.front().id_, OrderId{1});
-    EXPECT_EQ(bidsAt50After.front().remaining_quantity_, Quantity{100});
-    EXPECT_EQ(bidsAt49After.front().id_, OrderId{2});
-    EXPECT_EQ(bidsAt49After.front().remaining_quantity_, Quantity{100});
+    EXPECT_EQ(bidsAt50After.front().order_id(), OrderId{1});
+    EXPECT_EQ(bidsAt50After.front().remaining_quantity(), Quantity{100});
+    EXPECT_EQ(bidsAt49After.front().order_id(), OrderId{2});
+    EXPECT_EQ(bidsAt49After.front().remaining_quantity(), Quantity{100});
     EXPECT_TRUE(orderBook.bid_orders_at(Price{52}).empty());
 }

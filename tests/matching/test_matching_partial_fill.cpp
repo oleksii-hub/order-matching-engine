@@ -30,10 +30,10 @@ TEST(MatchingPartialFillTest, PartialFill_IncomingOrderPartiallyFills_RemainderR
 
     auto* restingOrder = orderBook.front(Side::Ask);
     ASSERT_NE(restingOrder, nullptr);
-    ASSERT_EQ(restingOrder->remaining_quantity_, Quantity{40});
-    ASSERT_EQ(restingOrder->original_quantity_, Quantity{100});
-    ASSERT_EQ(restingOrder->price_, Price{50});
-    ASSERT_EQ(restingOrder->side_, Side::Ask);
+    ASSERT_EQ(restingOrder->remaining_quantity(), Quantity{40});
+    ASSERT_EQ(restingOrder->original_quantity(), Quantity{100});
+    ASSERT_EQ(restingOrder->price(), Price{50});
+    ASSERT_EQ(restingOrder->side(), Side::Ask);
     ASSERT_FALSE(restingOrder->is_filled());
 
     ASSERT_TRUE(orderBook.is_empty(Side::Bid));
@@ -75,10 +75,10 @@ TEST_F(MatchingRestingOrderPartialFillTest, PartialFill_RestingOrderPartiallyFil
 
     auto* restingOrder = orderBook.front(Side::Ask);
     ASSERT_NE(restingOrder, nullptr);
-    ASSERT_EQ(restingOrder->remaining_quantity_, Quantity{40});
-    ASSERT_EQ(restingOrder->original_quantity_, Quantity{100});
-    ASSERT_EQ(restingOrder->price_, Price{50});
-    ASSERT_EQ(restingOrder->side_, Side::Ask);
+    ASSERT_EQ(restingOrder->remaining_quantity(), Quantity{40});
+    ASSERT_EQ(restingOrder->original_quantity(), Quantity{100});
+    ASSERT_EQ(restingOrder->price(), Price{50});
+    ASSERT_EQ(restingOrder->side(), Side::Ask);
     ASSERT_FALSE(restingOrder->is_filled());
 
     ASSERT_TRUE(orderBook.is_empty(Side::Bid));
@@ -86,10 +86,10 @@ TEST_F(MatchingRestingOrderPartialFillTest, PartialFill_RestingOrderPartiallyFil
 
     auto askOrders = orderBook.ask_orders_at(Price{50});
     ASSERT_EQ(askOrders.size(), 2);
-    ASSERT_EQ(askOrders.at(0).id_, OrderId{1});
-    ASSERT_EQ(askOrders.at(1).id_, OrderId{2});
-    ASSERT_EQ(askOrders.at(0).remaining_quantity_, Quantity{40});
-    ASSERT_EQ(askOrders.at(1).remaining_quantity_, Quantity{50});
+    ASSERT_EQ(askOrders.at(0).order_id(), OrderId{1});
+    ASSERT_EQ(askOrders.at(1).order_id(), OrderId{2});
+    ASSERT_EQ(askOrders.at(0).remaining_quantity(), Quantity{40});
+    ASSERT_EQ(askOrders.at(1).remaining_quantity(), Quantity{50});
 }
 
 TEST_F(MatchingRestingOrderPartialFillTest, PartialFill_RestingOrderPartiallyFills_NextIncomingMatchesFront) {
@@ -107,8 +107,8 @@ TEST_F(MatchingRestingOrderPartialFillTest, PartialFill_RestingOrderPartiallyFil
 
     const auto askOrders = orderBook.ask_orders_at(Price{50});
     ASSERT_EQ(askOrders.size(), 1);
-    ASSERT_EQ(askOrders.at(0).id_, OrderId{2});
-    ASSERT_EQ(askOrders.at(0).remaining_quantity_, Quantity{50});
+    ASSERT_EQ(askOrders.at(0).order_id(), OrderId{2});
+    ASSERT_EQ(askOrders.at(0).remaining_quantity(), Quantity{50});
 }
 
 TEST(MatchingPartialFillTest, PartialFill_IncomingPartiallyFillsMultipleLevels_RemainderRests) {
@@ -146,10 +146,10 @@ TEST(MatchingPartialFillTest, PartialFill_IncomingPartiallyFillsMultipleLevels_R
 
     auto* restingOrder = orderBook.front(Side::Bid);
     ASSERT_NE(restingOrder, nullptr);
-    ASSERT_EQ(restingOrder->remaining_quantity_, Quantity{40});
-    ASSERT_EQ(restingOrder->original_quantity_, Quantity{100});
-    ASSERT_EQ(restingOrder->price_, Price{55});
-    ASSERT_EQ(restingOrder->side_, Side::Bid);
+    ASSERT_EQ(restingOrder->remaining_quantity(), Quantity{40});
+    ASSERT_EQ(restingOrder->original_quantity(), Quantity{100});
+    ASSERT_EQ(restingOrder->price(), Price{55});
+    ASSERT_EQ(restingOrder->side(), Side::Bid);
     ASSERT_FALSE(restingOrder->is_filled());
 
     ASSERT_TRUE(orderBook.is_empty(Side::Ask));
@@ -178,10 +178,10 @@ TEST(MatchingPartialFillTest, PartialFill_QuantityAccountingIsExact) {
 
     auto* restingOrder = orderBook.front(Side::Ask);
     ASSERT_NE(restingOrder, nullptr);
-    ASSERT_EQ(restingOrder->remaining_quantity_, Quantity{32});
-    ASSERT_EQ(restingOrder->original_quantity_, Quantity{73});
-    ASSERT_EQ(restingOrder->price_, Price{50});
-    ASSERT_EQ(restingOrder->side_, Side::Ask);
+    ASSERT_EQ(restingOrder->remaining_quantity(), Quantity{32});
+    ASSERT_EQ(restingOrder->original_quantity(), Quantity{73});
+    ASSERT_EQ(restingOrder->price(), Price{50});
+    ASSERT_EQ(restingOrder->side(), Side::Ask);
     ASSERT_FALSE(restingOrder->is_filled());
 
     ASSERT_TRUE(orderBook.is_empty(Side::Bid));

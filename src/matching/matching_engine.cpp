@@ -13,8 +13,8 @@ std::expected<std::vector<Trade>, OrderError> MatchingEngine::submit(const Order
     }
 
     SequenceNumber sequence = next_sequence;
+    Order internalOrder {order.id, order.side, order.price, order.quantity, sequence};
     ++next_sequence;
-    Order internalOrder {order.id, order.side, order.price, order.quantity, order.quantity, sequence};
 
     std::vector<Trade> trades;
     match(internalOrder, trades);
@@ -27,7 +27,7 @@ std::expected<void, OrderError> MatchingEngine::validate(const OrderRequest& ord
         return std::unexpected(OrderError::invalidQuantity);
     }
 
-    if (order.price.ticks <= 0) {
+    if (order.price.ticks() <= 0) {
         return std::unexpected(OrderError::invalidPrice);
     }
 
@@ -39,8 +39,8 @@ std::expected<void, OrderError> MatchingEngine::validate(const OrderRequest& ord
 }
 
 void MatchingEngine::match(Order &order, std::vector<Trade> &trades) const noexcept {
-    Side oppositeSide = (order.side_ == Side::Ask) ? Side::Bid : Side::Ask;
-    const auto price = order.price_;
+    Side oppositeSide = (order.side() == Side::Ask) ? Side::Bid : Side::Ask;
+    const auto price = order.price();
 
     while (!order.is_filled()) {
         const auto resting = order_book_.front(oppositeSide);
@@ -48,27 +48,28 @@ void MatchingEngine::match(Order &order, std::vector<Trade> &trades) const noexc
             break;
 
         bool isMatch =
-            (order.side_ == Side::Bid && price >= resting->price_) ||
-            (order.side_ == Side::Ask && price <= resting->price_);
+            (order.side() == Side::Bid && price >= resting->price()) ||
+            (order.side() == Side::Ask && price <= resting->price());
+
         if (!isMatch)
             break;
 
-        const Quantity quantity = std::min(resting->remaining_quantity_, order.remaining_quantity_);
+        const Quantity quantity = std::min(resting->remaining_quantity(), order.remaining_quantity());
         order.reduce_quantity(quantity);
         resting->reduce_quantity(quantity);
 
         Trade trade {
             TradeId{1},
-            resting->id_,
-            order.id_,
-            resting->price_,
+            resting->order_id(),
+            order.order_id(),
+            resting->price(),
             quantity,
-            order.sequence_number_
+            order.sequence_number()
         };
         trades.push_back(trade);
 
         if (resting->is_filled())
-            order_book_.pop_front(oppositeSide, resting->price_);
+            order_book_.pop_front(oppositeSide, resting->price());
     }
 
     if (!order.is_filled())

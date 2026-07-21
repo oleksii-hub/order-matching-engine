@@ -3,12 +3,12 @@
 #include "core/order.hpp"
 
 void OrderBook::add_order(const Order &order) noexcept {
-    if (order.side_ == Side::Bid) {
-        bids_[order.price_].add_order(order);
+    if (order.side() == Side::Bid) {
+        bids_[order.price()].add_order(order);
     }
 
-    if (order.side_ == Side::Ask) {
-        asks_[order.price_].add_order(order);
+    if (order.side() == Side::Ask) {
+        asks_[order.price()].add_order(order);
     }
 }
 

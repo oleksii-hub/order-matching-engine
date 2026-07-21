@@ -8,7 +8,7 @@
 #include "core/price.hpp"
 #include "core/side.hpp"
 
-struct Order;
+class Order;
 struct OrderRequest;
 
 class OrderBook {

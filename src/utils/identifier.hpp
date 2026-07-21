@@ -2,6 +2,7 @@
 #define ORDER_MATCHING_ENGINE_IDENTIFIER_HPP
 
 #include <concepts>
+#include <compare>
 
 template<typename, std::integral ValueType, ValueType InvalidType>
 class Identifier

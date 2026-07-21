@@ -1,8 +1,8 @@
 #ifndef ORDER_MATCHING_ENGINE_QUANTITY_HPP
 #define ORDER_MATCHING_ENGINE_QUANTITY_HPP
-#include <cassert>
 #include <cstdint>
 #include <stdexcept>
+#include "utils/assert.hpp"
 
 class Quantity {
 public:
@@ -16,9 +16,7 @@ public:
 
     explicit constexpr Quantity(std::int64_t v)
         : value_(v) {
-        if (value_ < 0) {
-            throw std::invalid_argument{"quantity cannot be negative"};
-        }
+        OME_ASSERT(value_ >= 0);
     }
 
     [[nodiscard]] constexpr std::int64_t value() const noexcept {
@@ -41,7 +39,7 @@ public:
     }
 
     constexpr Quantity operator -=(const Quantity& other) noexcept {
-        assert(other.value_ <= value_);
+        OME_ASSERT(other.value_ <= value_);
 
         value_ -= other.value_;
         return *this;
