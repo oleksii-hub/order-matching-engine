@@ -4,7 +4,9 @@
 #include <concepts>
 #include <compare>
 
-template<typename, std::integral ValueType, ValueType InvalidType>
+namespace ome {
+
+template<typename, std::integral ValueType, ValueType InvalidValue>
 class Identifier
 {
 public:
@@ -19,16 +21,18 @@ public:
     }
 
     [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return value_ != InvalidType;
+        return value_ != InvalidValue;
     }
 
     static constexpr Identifier invalid() noexcept {
-        return InvalidType;
+        return Identifier{InvalidValue};
     }
 
     friend constexpr auto operator<=> (const Identifier&, const Identifier&) = default;
 private:
-    ValueType value_{ InvalidType };
+    ValueType value_{ InvalidValue };
 };
+
+} // namespace ome
 
 #endif //ORDER_MATCHING_ENGINE_IDENTIFIER_HPP

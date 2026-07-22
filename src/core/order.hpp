@@ -8,10 +8,12 @@
 #include "utils/sequence_number.hpp"
 #include "utils/assert.hpp"
 
+namespace ome {
+
 class Order {
 public:
-    explicit Order(OrderId id, Side side, Price price, Quantity quantity, SequenceNumber sequenceNumber)
-        : id_(id), side_(side), price_(price), original_quantity_(quantity), remaining_quantity_(quantity), sequence_number_(sequenceNumber)
+    Order(OrderId id, Side side, Price price, Quantity quantity, SequenceNumber sequence_number)
+        : id_(id), side_(side), price_(price), original_quantity_(quantity), remaining_quantity_(quantity), sequence_number_(sequence_number)
     {}
 
     void reduce_quantity(const Quantity quantity) noexcept {
@@ -57,5 +59,7 @@ private:
     Quantity remaining_quantity_;
     SequenceNumber sequence_number_;
 };
+
+} // namespace ome
 
 #endif //ORDER_MATCHING_ENGINE_ORDER_HPP

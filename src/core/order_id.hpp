@@ -1,9 +1,13 @@
-#ifndef ORDER_MATCHING_ENGINE_ORDER_REQUEST_ID_HPP
-#define ORDER_MATCHING_ENGINE_ORDER_REQUEST_ID_HPP
+#ifndef ORDER_MATCHING_ENGINE_ORDER_ID_HPP
+#define ORDER_MATCHING_ENGINE_ORDER_ID_HPP
 #include <cstdint>
 #include "utils/identifier.hpp"
+
+namespace ome {
 
 struct OrderIdTag;
 using OrderId = Identifier<OrderIdTag, std::uint64_t, 0>;
 
-#endif //ORDER_MATCHING_ENGINE_ORDER_REQUEST_ID_HPP
+} // namespace ome
+
+#endif //ORDER_MATCHING_ENGINE_ORDER_ID_HPP

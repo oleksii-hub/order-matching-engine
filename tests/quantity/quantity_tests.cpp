@@ -5,6 +5,8 @@
 namespace matching {
 namespace {
 
+using namespace ome;
+
 TEST(QuantityTest, CreatesPositiveQuantity)
 {
     constexpr auto quantity = Quantity(42);

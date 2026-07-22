@@ -5,15 +5,12 @@
 #include <vector>
 
 #include "book/price_level.hpp"
-#include "core/price.hpp"
-#include "core/side.hpp"
 
-class Order;
-struct OrderRequest;
+namespace ome {
 
 class OrderBook {
 public:
-    void add_order(const Order& order) noexcept;
+    void add_order(const Order& order);
 
     [[nodiscard]] std::optional<Price> best_ask_price() const noexcept;
     [[nodiscard]] std::optional<Price> best_bid_price() const noexcept;
@@ -33,7 +30,9 @@ private:
 };
 
 inline bool OrderBook::is_empty(Side side) const noexcept {
-    return side == Side::Bid ? bids_.empty() : asks_.empty();
+    return side == Side::Buy ? bids_.empty() : asks_.empty();
 }
+
+} // namespace ome
 
 #endif //ORDER_MATCHING_ENGINE_ORDER_BOOK_HPP

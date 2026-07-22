@@ -5,8 +5,10 @@
 
 #include <gtest/gtest.h>
 
+using namespace ome;
+
 TEST(TestOrderValidation, ValidOrder_BuySide_PassesValidation) {
-    OrderRequest buyOrder{OrderId{1}, Side::Bid, Price{100}, Quantity{10}};
+    OrderRequest buyOrder{OrderId{1}, Side::Buy, Price{100}, Quantity{10}};
     OrderBook orderBook;
     MatchingEngine engine(orderBook);
 
@@ -18,7 +20,7 @@ TEST(TestOrderValidation, ValidOrder_BuySide_PassesValidation) {
 }
 
 TEST(TestOrderValidation, ValidOrder_SellSide_PassesValidation) {
-    OrderRequest buyOrder{OrderId{1}, Side::Ask, Price{100}, Quantity{10}};
+    OrderRequest buyOrder{OrderId{1}, Side::Sell, Price{100}, Quantity{10}};
     OrderBook orderBook;
     MatchingEngine engine(orderBook);
 
@@ -30,14 +32,14 @@ TEST(TestOrderValidation, ValidOrder_SellSide_PassesValidation) {
 }
 
 TEST(TestOrderValidation, InvalidOrder_ZeroQuantity_IsRejected) {
-    OrderRequest buyOrder{OrderId{1}, Side::Ask, Price{100}, Quantity{0}};
+    OrderRequest buyOrder{OrderId{1}, Side::Sell, Price{100}, Quantity{0}};
     OrderBook orderBook;
     MatchingEngine engine(orderBook);
 
     EXPECT_NO_THROW({
         const auto trades = engine.submit(buyOrder);
         EXPECT_FALSE(trades.has_value());
-        EXPECT_EQ(trades.error(), OrderError::invalidQuantity);
+        EXPECT_EQ(trades.error(), OrderError::InvalidQuantity);
     });
 }
 
@@ -50,13 +52,13 @@ TEST(TestOrderValidation, InvalidOrder_NegativePrice_IsRejected) {
 }
 
 TEST(TestOrderValidation, InvalidOrder_EmptyId_IsRejected) {
-    OrderRequest buyOrder{OrderId{0}, Side::Ask, Price{5}, Quantity{10}};
+    OrderRequest buyOrder{OrderId{0}, Side::Sell, Price{5}, Quantity{10}};
     OrderBook orderBook;
     MatchingEngine engine(orderBook);
 
     EXPECT_NO_THROW({
         const auto trades = engine.submit(buyOrder);
         EXPECT_FALSE(trades.has_value());
-        EXPECT_EQ(trades.error(), OrderError::invalidId);
+        EXPECT_EQ(trades.error(), OrderError::InvalidId);
     });
 }

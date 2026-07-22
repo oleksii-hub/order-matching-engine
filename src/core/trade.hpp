@@ -7,13 +7,17 @@
 #include "core/trade_id.hpp"
 #include "utils/sequence_number.hpp"
 
+namespace ome {
+
 struct Trade {
-    TradeId trade_id_;
-    OrderId maker_order_id_;
-    OrderId taker_order_id_;
-    Price price_;
-    Quantity quantity_;
-    SequenceNumber sequence_number_;
+    TradeId trade_id;
+    OrderId maker_order_id;
+    OrderId taker_order_id;
+    Price price;
+    Quantity quantity;
+    SequenceNumber sequence_number;
 };
+
+} // namespace ome
 
 #endif //ORDER_MATCHING_ENGINE_TRADE_HPP

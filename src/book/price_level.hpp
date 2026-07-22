@@ -6,6 +6,8 @@
 
 #include <vector>
 
+namespace ome {
+
 class PriceLevel {
 public:
     void add_order(const Order& order) noexcept;
@@ -50,5 +52,7 @@ inline bool PriceLevel::empty() const noexcept {
 inline std::vector<Order> PriceLevel::get_orders() const noexcept {
     return {orders_.begin(), orders_.end()};
 }
+
+} // namespace ome
 
 #endif //ORDER_MATCHING_ENGINE_PRICE_LEVEL_HPP

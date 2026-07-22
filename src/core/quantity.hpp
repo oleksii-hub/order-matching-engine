@@ -1,8 +1,9 @@
 #ifndef ORDER_MATCHING_ENGINE_QUANTITY_HPP
 #define ORDER_MATCHING_ENGINE_QUANTITY_HPP
 #include <cstdint>
-#include <stdexcept>
 #include "utils/assert.hpp"
+
+namespace ome {
 
 class Quantity {
 public:
@@ -59,5 +60,7 @@ private:
 
     value_type value_{0};
 };
+
+} // namespace ome
 
 #endif //ORDER_MATCHING_ENGINE_QUANTITY_HPP

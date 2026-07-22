@@ -2,12 +2,14 @@
 
 #include "core/order.hpp"
 
-void OrderBook::add_order(const Order &order) noexcept {
-    if (order.side() == Side::Bid) {
+namespace ome {
+
+void OrderBook::add_order(const Order &order) {
+    if (order.side() == Side::Buy) {
         bids_[order.price()].add_order(order);
     }
 
-    if (order.side() == Side::Ask) {
+    if (order.side() == Side::Sell) {
         asks_[order.price()].add_order(order);
     }
 }
@@ -30,25 +32,25 @@ std::optional<Price> OrderBook::best_bid_price() const noexcept {
 
 
 std::vector<Order> OrderBook::bid_orders_at(Price price) const noexcept {
-    if (const auto& bidIt = bids_.find(price);
-        bidIt != bids_.end()) {
-        return bidIt->second.get_orders();
-        }
+    if (const auto& bid_it = bids_.find(price);
+        bid_it != bids_.end()) {
+        return bid_it->second.get_orders();
+    }
 
     return {};
 }
 
 std::vector<Order> OrderBook::ask_orders_at(Price price) const noexcept {
-    if (const auto& askIt = asks_.find(price);
-        askIt != asks_.end()) {
-        return askIt->second.get_orders();
-        }
+    if (const auto& ask_it = asks_.find(price);
+        ask_it != asks_.end()) {
+        return ask_it->second.get_orders();
+    }
 
     return {};
 }
 
 Order* OrderBook::front(Side side) noexcept {
-    if (side == Side::Bid) {
+    if (side == Side::Buy) {
         if (bids_.empty()) {
             return nullptr;
         }
@@ -56,7 +58,7 @@ Order* OrderBook::front(Side side) noexcept {
         return &bids_.begin()->second.front();
     }
 
-    if (side == Side::Ask) {
+    if (side == Side::Sell) {
         if (asks_.empty()) {
             return nullptr;
         }
@@ -68,21 +70,23 @@ Order* OrderBook::front(Side side) noexcept {
 }
 
 void OrderBook::pop_front(Side side, Price price) noexcept {
-    if (side == Side::Bid) {
-        if (const auto& bidIt = bids_.find(price); bidIt != bids_.end()) {
-            bidIt->second.pop_front();
-            if (bidIt->second.empty()) {
-                bids_.erase(bidIt);
+    if (side == Side::Buy) {
+        if (const auto& bid_it = bids_.find(price); bid_it != bids_.end()) {
+            bid_it->second.pop_front();
+            if (bid_it->second.empty()) {
+                bids_.erase(bid_it);
             }
         }
     }
 
-    if (side == Side::Ask) {
-        if (const auto& askIt = asks_.find(price); askIt != asks_.end()) {
-            askIt->second.pop_front();
-            if (askIt->second.empty()) {
-                asks_.erase(askIt);
+    if (side == Side::Sell) {
+        if (const auto& ask_it = asks_.find(price); ask_it != asks_.end()) {
+            ask_it->second.pop_front();
+            if (ask_it->second.empty()) {
+                asks_.erase(ask_it);
             }
         }
     }
 }
+
+} // namespace ome
