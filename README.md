@@ -1,0 +1,65 @@
+# Order Matching Engine
+
+A single-instrument **central limit order book (CLOB)** in modern C++. It accepts
+buy and sell limit orders, matches them by **price-time priority**, and reports
+the resulting trades — the core mechanism every exchange is built around.
+
+This is a learning project focused on clean, testable systems-level C++. The
+authoritative description of v1 behavior is [`docs/spec.md`](docs/spec.md); the
+code is implemented and reviewed against it.
+
+## What it does
+
+- Matches incoming orders against the opposite side of the book, best price
+  first and FIFO within a price level.
+- Executes at the resting (maker) order's price, so price improvement goes to
+  the aggressor.
+- Handles partial fills without disturbing a resting order's queue position, and
+  rests any unfilled remainder.
+- Reports trades via an explicit result type — invalid input is rejected, never
+  thrown.
+
+v1 is deliberately scoped to the matching core. Market/IOC/FOK orders,
+cancel/replace, multiple instruments, persistence, and networking are out of
+scope — see [`docs/spec.md`](docs/spec.md) §10.
+
+## Requirements
+
+- A **C++23** compiler (GCC 13+, Clang 16+, or MSVC 19.3+)
+- **CMake ≥ 3.24** and **Ninja**
+- Network access on first configure (GoogleTest is fetched automatically)
+
+## Build & test
+
+The project ships CMake presets. From the repository root:
+
+```bash
+cmake --preset debug
+cmake --build --preset debug
+ctest --preset debug
+```
+
+To run under AddressSanitizer + UndefinedBehaviorSanitizer:
+
+```bash
+cmake --preset asan
+cmake --build --preset asan
+ctest --preset asan
+```
+
+A `release` preset is also available. Build output goes to `build/<preset>/`.
+
+## Layout
+
+```
+src/
+  core/       value types & DTOs (Order, Trade, Price, Quantity, Side, ids) — header-only
+  book/       OrderBook, PriceLevel — the book's state
+  matching/   MatchingEngine — the matching logic
+  utils/      assert macro, strong-id template, sequence number
+tests/        GoogleTest suites, one file per behavior domain
+docs/spec.md  the v1 product specification (source of truth)
+```
+
+Everything lives in the `ome` namespace. Dependency direction is
+`matching → book → core`, with `utils` available to all.
