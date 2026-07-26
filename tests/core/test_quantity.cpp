@@ -2,22 +2,19 @@
 
 #include <gtest/gtest.h>
 
-namespace matching {
 namespace {
 
 using namespace ome;
 
-TEST(QuantityTest, CreatesPositiveQuantity)
-{
-    constexpr auto quantity = Quantity(42);
+TEST(QuantityTest, CreatesPositiveQuantity) {
+    constexpr auto quantity = Quantity{42};
 
     EXPECT_EQ(quantity.value(), 42);
     EXPECT_TRUE(quantity.is_positive());
     EXPECT_FALSE(quantity.is_zero());
 }
 
-TEST(QuantityTest, CreatesZeroQuantity)
-{
+TEST(QuantityTest, CreatesZeroQuantity) {
     constexpr auto quantity = Quantity{0};
 
     EXPECT_EQ(quantity.value(), 0);
@@ -25,16 +22,14 @@ TEST(QuantityTest, CreatesZeroQuantity)
     EXPECT_FALSE(quantity.is_positive());
 }
 
-TEST(QuantityTest, ZeroFactoryCreatesZeroQuantity)
-{
+TEST(QuantityTest, ZeroFactoryCreatesZeroQuantity) {
     constexpr Quantity quantity = Quantity::zero();
 
     EXPECT_EQ(quantity.value(), 0);
     EXPECT_TRUE(quantity.is_zero());
 }
 
-TEST(QuantityTest, QuantitiesCanBeCompared)
-{
+TEST(QuantityTest, QuantitiesCanBeCompared) {
     constexpr auto smaller = Quantity{10};
     constexpr auto larger = Quantity{20};
 
@@ -43,16 +38,14 @@ TEST(QuantityTest, QuantitiesCanBeCompared)
     EXPECT_NE(smaller, larger);
 }
 
-TEST(QuantityTest, EqualValuesProduceEqualQuantities)
-{
+TEST(QuantityTest, EqualValuesProduceEqualQuantities) {
     constexpr auto first = Quantity{10};
     constexpr auto second = Quantity{10};
 
     EXPECT_EQ(first, second);
 }
 
-TEST(QuantityTest, SubtractsAnotherQuantity)
-{
+TEST(QuantityTest, SubtractsAnotherQuantity) {
     constexpr auto original = Quantity{100};
     constexpr auto filled = Quantity{40};
 
@@ -61,8 +54,7 @@ TEST(QuantityTest, SubtractsAnotherQuantity)
     EXPECT_EQ(remaining.value(), 60);
 }
 
-TEST(QuantityTest, SubtractionCanProduceZero)
-{
+TEST(QuantityTest, SubtractionCanProduceZero) {
     constexpr auto original = Quantity{100};
     constexpr auto filled = Quantity{100};
 
@@ -72,4 +64,3 @@ TEST(QuantityTest, SubtractionCanProduceZero)
 }
 
 } // namespace
-} // namespace matching

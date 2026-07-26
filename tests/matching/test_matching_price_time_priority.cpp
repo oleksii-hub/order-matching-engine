@@ -1,22 +1,25 @@
 #include <gtest/gtest.h>
 
-#include <matching/matching_engine.hpp>
 #include <book/order_book.hpp>
 #include <core/order_request.hpp>
 #include <core/trade.hpp>
+#include <matching/matching_engine.hpp>
+
+namespace {
 
 using namespace ome;
 
 TEST(MatchingPriceTimePriority, BestBidMatchesFirst) {
-    OrderBook orderBook;
-    MatchingEngine matchingEngine(orderBook);
+    OrderBook order_book;
+    MatchingEngine matching_engine(order_book);
 
-    OrderRequest bidOrderA{OrderId{1}, Side::Buy, Price{49}, Quantity{100}};
-    OrderRequest bidOrderB{OrderId{2}, Side::Buy, Price{50}, Quantity{100}};
-    OrderRequest askOrder{OrderId{3}, Side::Sell, Price{50}, Quantity{100}};
-    auto trades1 = matchingEngine.submit(bidOrderA);
-    auto trades2 = matchingEngine.submit(bidOrderB);
-    auto trades3 = matchingEngine.submit(askOrder);
+    OrderRequest bid_order_a{OrderId{1}, Side::Buy, 49, Quantity{100}};
+    OrderRequest bid_order_b{OrderId{2}, Side::Buy, 50, Quantity{100}};
+    OrderRequest ask_order{OrderId{3}, Side::Sell, 50, Quantity{100}};
+    const auto trades1 = matching_engine.submit(bid_order_a);
+    const auto trades2 = matching_engine.submit(bid_order_b);
+    const auto trades3 = matching_engine.submit(ask_order);
+
     ASSERT_TRUE(trades1.has_value());
     ASSERT_TRUE(trades1->empty());
 
@@ -34,15 +37,16 @@ TEST(MatchingPriceTimePriority, BestBidMatchesFirst) {
 }
 
 TEST(MatchingPriceTimePriority, BestAskMatchesFirst) {
-    OrderBook orderBook;
-    MatchingEngine matchingEngine(orderBook);
+    OrderBook order_book;
+    MatchingEngine matching_engine(order_book);
 
-    OrderRequest askOrderA{OrderId{1}, Side::Sell, Price{51}, Quantity{100}};
-    OrderRequest askOrderB{OrderId{2}, Side::Sell, Price{50}, Quantity{100}};
-    OrderRequest bidOrder{OrderId{3}, Side::Buy, Price{51}, Quantity{100}};
-    auto trades1 = matchingEngine.submit(askOrderA);
-    auto trades2 = matchingEngine.submit(askOrderB);
-    auto trades3 = matchingEngine.submit(bidOrder);
+    OrderRequest ask_order_a{OrderId{1}, Side::Sell, 51, Quantity{100}};
+    OrderRequest ask_order_b{OrderId{2}, Side::Sell, 50, Quantity{100}};
+    OrderRequest bid_order{OrderId{3}, Side::Buy, 51, Quantity{100}};
+    const auto trades1 = matching_engine.submit(ask_order_a);
+    const auto trades2 = matching_engine.submit(ask_order_b);
+    const auto trades3 = matching_engine.submit(bid_order);
+
     ASSERT_TRUE(trades1.has_value());
     ASSERT_TRUE(trades1->empty());
 
@@ -60,15 +64,16 @@ TEST(MatchingPriceTimePriority, BestAskMatchesFirst) {
 }
 
 TEST(MatchingPriceTimePriority, SamePrice_EarlierOrderMatchesFirst) {
-    OrderBook orderBook;
-    MatchingEngine matchingEngine(orderBook);
+    OrderBook order_book;
+    MatchingEngine matching_engine(order_book);
 
-    OrderRequest bidOrderA{OrderId{1}, Side::Buy, Price{50}, Quantity{100}};
-    OrderRequest bidOrderB{OrderId{2}, Side::Buy, Price{50}, Quantity{100}};
-    OrderRequest bidOrder{OrderId{3}, Side::Sell, Price{50}, Quantity{100}};
-    auto trades1 = matchingEngine.submit(bidOrderA);
-    auto trades2 = matchingEngine.submit(bidOrderB);
-    auto trades3 = matchingEngine.submit(bidOrder);
+    OrderRequest bid_order_a{OrderId{1}, Side::Buy, 50, Quantity{100}};
+    OrderRequest bid_order_b{OrderId{2}, Side::Buy, 50, Quantity{100}};
+    OrderRequest ask_order{OrderId{3}, Side::Sell, 50, Quantity{100}};
+    const auto trades1 = matching_engine.submit(bid_order_a);
+    const auto trades2 = matching_engine.submit(bid_order_b);
+    const auto trades3 = matching_engine.submit(ask_order);
+
     ASSERT_TRUE(trades1.has_value());
     ASSERT_TRUE(trades1->empty());
 
@@ -86,15 +91,16 @@ TEST(MatchingPriceTimePriority, SamePrice_EarlierOrderMatchesFirst) {
 }
 
 TEST(MatchingPriceTimePriority, SamePrice_AfterFirstExhausted_SecondMatches) {
-    OrderBook orderBook;
-    MatchingEngine matchingEngine(orderBook);
+    OrderBook order_book;
+    MatchingEngine matching_engine(order_book);
 
-    OrderRequest bidOrderA{OrderId{1}, Side::Buy, Price{50}, Quantity{50}};
-    OrderRequest bidOrderB{OrderId{2}, Side::Buy, Price{50}, Quantity{50}};
-    OrderRequest bidOrder{OrderId{3}, Side::Sell, Price{50}, Quantity{100}};
-    auto trades1 = matchingEngine.submit(bidOrderA);
-    auto trades2 = matchingEngine.submit(bidOrderB);
-    auto trades3 = matchingEngine.submit(bidOrder);
+    OrderRequest bid_order_a{OrderId{1}, Side::Buy, 50, Quantity{50}};
+    OrderRequest bid_order_b{OrderId{2}, Side::Buy, 50, Quantity{50}};
+    OrderRequest ask_order{OrderId{3}, Side::Sell, 50, Quantity{100}};
+    const auto trades1 = matching_engine.submit(bid_order_a);
+    const auto trades2 = matching_engine.submit(bid_order_b);
+    const auto trades3 = matching_engine.submit(ask_order);
+
     ASSERT_TRUE(trades1.has_value());
     ASSERT_TRUE(trades1->empty());
 
@@ -115,20 +121,21 @@ TEST(MatchingPriceTimePriority, SamePrice_AfterFirstExhausted_SecondMatches) {
     ASSERT_EQ(trades3->at(1).maker_order_id, OrderId{2});
     ASSERT_EQ(trades3->at(1).taker_order_id, OrderId{3});
 
-    ASSERT_TRUE(orderBook.is_empty(Side::Buy));
-    ASSERT_TRUE(orderBook.is_empty(Side::Sell));
+    ASSERT_TRUE(order_book.is_empty(Side::Buy));
+    ASSERT_TRUE(order_book.is_empty(Side::Sell));
 }
 
 TEST(MatchingPriceTimePriority, PriceTimeP_MultipleLevels_PriceBeatsTime) {
-    OrderBook orderBook;
-    MatchingEngine matchingEngine(orderBook);
+    OrderBook order_book;
+    MatchingEngine matching_engine(order_book);
 
-    OrderRequest bidOrderA{OrderId{1}, Side::Buy, Price{49}, Quantity{100}};
-    OrderRequest bidOrderB{OrderId{2}, Side::Buy, Price{50}, Quantity{100}};
-    OrderRequest bidOrder{OrderId{3}, Side::Sell, Price{49}, Quantity{100}};
-    auto trades1 = matchingEngine.submit(bidOrderA);
-    auto trades2 = matchingEngine.submit(bidOrderB);
-    auto trades3 = matchingEngine.submit(bidOrder);
+    OrderRequest bid_order_a{OrderId{1}, Side::Buy, 49, Quantity{100}};
+    OrderRequest bid_order_b{OrderId{2}, Side::Buy, 50, Quantity{100}};
+    OrderRequest ask_order{OrderId{3}, Side::Sell, 49, Quantity{100}};
+    const auto trades1 = matching_engine.submit(bid_order_a);
+    const auto trades2 = matching_engine.submit(bid_order_b);
+    const auto trades3 = matching_engine.submit(ask_order);
+
     ASSERT_TRUE(trades1.has_value());
     ASSERT_TRUE(trades1->empty());
 
@@ -144,3 +151,5 @@ TEST(MatchingPriceTimePriority, PriceTimeP_MultipleLevels_PriceBeatsTime) {
     ASSERT_EQ(trades3->at(0).maker_order_id, OrderId{2});
     ASSERT_EQ(trades3->at(0).taker_order_id, OrderId{3});
 }
+
+} // namespace

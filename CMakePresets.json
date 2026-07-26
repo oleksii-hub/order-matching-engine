@@ -7,37 +7,39 @@
   },
   "configurePresets": [
     {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "OME_BUILD_TESTS": "ON",
+        "OME_ENABLE_WARNINGS": "ON",
+        "OME_ENABLE_SANITIZERS": "OFF"
+      }
+    },
+    {
       "name": "debug",
       "displayName": "Debug",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/debug",
+      "inherits": "base",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "OME_BUILD_TESTS": "ON",
-        "OME_ENABLE_WARNINGS": "ON"
+        "CMAKE_BUILD_TYPE": "Debug"
       }
     },
     {
       "name": "asan",
       "displayName": "Debug + ASan/UBSan",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/asan",
+      "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "OME_BUILD_TESTS": "ON",
-        "OME_ENABLE_WARNINGS": "ON",
         "OME_ENABLE_SANITIZERS": "ON"
       }
     },
     {
       "name": "release",
       "displayName": "Release",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/release",
+      "inherits": "base",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release",
-        "OME_BUILD_TESTS": "ON",
-        "OME_ENABLE_WARNINGS": "ON"
+        "CMAKE_BUILD_TYPE": "Release"
       }
     }
   ],
@@ -57,18 +59,26 @@
   ],
   "testPresets": [
     {
-      "name": "debug",
-      "configurePreset": "debug",
+      "name": "base",
+      "hidden": true,
       "output": {
         "outputOnFailure": true
       }
     },
     {
+      "name": "debug",
+      "configurePreset": "debug",
+      "inherits": "base"
+    },
+    {
       "name": "asan",
       "configurePreset": "asan",
-      "output": {
-        "outputOnFailure": true
-      }
+      "inherits": "base"
+    },
+    {
+      "name": "release",
+      "configurePreset": "release",
+      "inherits": "base"
     }
   ]
 }

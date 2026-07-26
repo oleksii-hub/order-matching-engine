@@ -5,7 +5,7 @@
 #include <expected>
 
 #include "utils/sequence_number.hpp"
-#include "core/trade_id.hpp"
+#include "core/order_error.hpp"
 
 namespace ome {
 
@@ -14,26 +14,16 @@ struct Trade;
 struct OrderRequest;
 class Order;
 
-enum class OrderError {
-    InvalidQuantity,
-    InvalidPrice,
-    InvalidId,
-    DuplicateId,
-};
-
 class MatchingEngine {
 public:
     explicit MatchingEngine(OrderBook& order_book) noexcept
         : order_book_(order_book) {}
 
-    std::expected<std::vector<Trade>, OrderError> submit(const OrderRequest& order) noexcept;
+    std::expected<std::vector<Trade>, OrderError> submit(const OrderRequest& order);
 private:
-    static std::expected<void, OrderError> validate(const OrderRequest& order) noexcept;
-
-    void match(Order& order, std::vector<Trade>& trades) noexcept;
+    void match(Order& order, std::vector<Trade>& trades);
 
     OrderBook& order_book_;
-    SequenceNumber next_sequence_{1};
     std::uint64_t next_trade_{1};
 };
 

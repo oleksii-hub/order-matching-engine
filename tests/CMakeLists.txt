@@ -10,10 +10,12 @@ set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 
 FetchContent_MakeAvailable(googletest)
 
+# Test layout mirrors src/: tests/<component>/test_<subject>.cpp
 add_executable(ome_tests
-        quantity/quantity_tests.cpp
-        order/test_order_validation.cpp
-        order/test_order_book.cpp
+        core/test_quantity.cpp
+        book/test_order_book.cpp
+        validation/test_order_validator.cpp
+        matching/test_matching_rejection.cpp
         matching/test_matching_no_match.cpp
         matching/test_matching_full_fill.cpp
         matching/test_matching_partial_fill.cpp
@@ -25,6 +27,7 @@ add_executable(ome_tests
 target_link_libraries(ome_tests
         PRIVATE
         ome::core
+        ome::warnings
         GTest::gtest_main
 )
 

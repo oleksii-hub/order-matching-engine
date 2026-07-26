@@ -2,32 +2,34 @@
 
 #include <cstdint>
 
-#include <matching/matching_engine.hpp>
 #include <book/order_book.hpp>
 #include <core/order_request.hpp>
 #include <core/trade.hpp>
+#include <matching/matching_engine.hpp>
+
+namespace {
 
 using namespace ome;
 
 class MatchingSequential : public ::testing::Test {
 protected:
-    OrderBook orderBook;
-    MatchingEngine matchingEngine{orderBook};
+    OrderBook order_book;
+    MatchingEngine matching_engine{order_book};
 };
 
 TEST_F(MatchingSequential, BuildBookThenMatch) {
-    OrderRequest bidOrder1{OrderId{1}, Side::Buy, Price{48}, Quantity{100}};
-    OrderRequest bidOrder2{OrderId{2}, Side::Buy, Price{49}, Quantity{100}};
-    OrderRequest bidOrder3{OrderId{3}, Side::Buy, Price{50}, Quantity{100}};
+    OrderRequest bid_order1{OrderId{1}, Side::Buy, 48, Quantity{100}};
+    OrderRequest bid_order2{OrderId{2}, Side::Buy, 49, Quantity{100}};
+    OrderRequest bid_order3{OrderId{3}, Side::Buy, 50, Quantity{100}};
 
-    OrderRequest askOrder1{OrderId{4}, Side::Sell, Price{52}, Quantity{100}};
-    OrderRequest askOrder2{OrderId{5}, Side::Sell, Price{51}, Quantity{100}};
+    OrderRequest ask_order1{OrderId{4}, Side::Sell, 52, Quantity{100}};
+    OrderRequest ask_order2{OrderId{5}, Side::Sell, 51, Quantity{100}};
 
-    auto trades1 = matchingEngine.submit(bidOrder1);
-    auto trades2 = matchingEngine.submit(bidOrder2);
-    auto trades3 = matchingEngine.submit(bidOrder3);
-    auto trades4 = matchingEngine.submit(askOrder1);
-    auto trades5 = matchingEngine.submit(askOrder2);
+    const auto trades1 = matching_engine.submit(bid_order1);
+    const auto trades2 = matching_engine.submit(bid_order2);
+    const auto trades3 = matching_engine.submit(bid_order3);
+    const auto trades4 = matching_engine.submit(ask_order1);
+    const auto trades5 = matching_engine.submit(ask_order2);
 
     ASSERT_TRUE(trades1.has_value());
     ASSERT_TRUE(trades1->empty());
@@ -40,33 +42,34 @@ TEST_F(MatchingSequential, BuildBookThenMatch) {
     ASSERT_TRUE(trades5.has_value());
     ASSERT_TRUE(trades5->empty());
 
-    auto additionalTrade = matchingEngine.submit(OrderRequest{OrderId{6}, Side::Sell, Price{50}, Quantity{100}});
+    const auto additional_trade =
+        matching_engine.submit(OrderRequest{OrderId{6}, Side::Sell, 50, Quantity{100}});
 
-    ASSERT_TRUE(additionalTrade.has_value());
-    ASSERT_EQ(additionalTrade->size(), 1);
-    ASSERT_EQ(additionalTrade->at(0).price, Price{50});
-    ASSERT_EQ(additionalTrade->at(0).quantity, Quantity{100});
-    ASSERT_EQ(additionalTrade->at(0).maker_order_id, OrderId{3});
-    ASSERT_EQ(additionalTrade->at(0).taker_order_id, OrderId{6});
+    ASSERT_TRUE(additional_trade.has_value());
+    ASSERT_EQ(additional_trade->size(), 1);
+    ASSERT_EQ(additional_trade->at(0).price, Price{50});
+    ASSERT_EQ(additional_trade->at(0).quantity, Quantity{100});
+    ASSERT_EQ(additional_trade->at(0).maker_order_id, OrderId{3});
+    ASSERT_EQ(additional_trade->at(0).taker_order_id, OrderId{6});
 }
 
 TEST_F(MatchingSequential, Sequential_IncomingOrderSweepsThroughLevels) {
-    const auto restingAsk1 = matchingEngine.submit(
-        OrderRequest{OrderId{1}, Side::Sell, Price{50}, Quantity{50}});
-    const auto restingAsk2 = matchingEngine.submit(
-        OrderRequest{OrderId{2}, Side::Sell, Price{51}, Quantity{50}});
-    const auto restingAsk3 = matchingEngine.submit(
-        OrderRequest{OrderId{3}, Side::Sell, Price{52}, Quantity{50}});
+    const auto resting_ask1 =
+        matching_engine.submit(OrderRequest{OrderId{1}, Side::Sell, 50, Quantity{50}});
+    const auto resting_ask2 =
+        matching_engine.submit(OrderRequest{OrderId{2}, Side::Sell, 51, Quantity{50}});
+    const auto resting_ask3 =
+        matching_engine.submit(OrderRequest{OrderId{3}, Side::Sell, 52, Quantity{50}});
 
-    ASSERT_TRUE(restingAsk1.has_value());
-    ASSERT_TRUE(restingAsk1->empty());
-    ASSERT_TRUE(restingAsk2.has_value());
-    ASSERT_TRUE(restingAsk2->empty());
-    ASSERT_TRUE(restingAsk3.has_value());
-    ASSERT_TRUE(restingAsk3->empty());
+    ASSERT_TRUE(resting_ask1.has_value());
+    ASSERT_TRUE(resting_ask1->empty());
+    ASSERT_TRUE(resting_ask2.has_value());
+    ASSERT_TRUE(resting_ask2->empty());
+    ASSERT_TRUE(resting_ask3.has_value());
+    ASSERT_TRUE(resting_ask3->empty());
 
-    const auto trades = matchingEngine.submit(
-        OrderRequest{OrderId{4}, Side::Buy, Price{55}, Quantity{200}});
+    const auto trades =
+        matching_engine.submit(OrderRequest{OrderId{4}, Side::Buy, 55, Quantity{200}});
 
     ASSERT_TRUE(trades.has_value());
     ASSERT_EQ(trades->size(), 3);
@@ -81,28 +84,28 @@ TEST_F(MatchingSequential, Sequential_IncomingOrderSweepsThroughLevels) {
     EXPECT_EQ(trades->at(2).quantity, Quantity{50});
     EXPECT_EQ(trades->at(2).maker_order_id, OrderId{3});
 
-    ASSERT_TRUE(orderBook.is_empty(Side::Sell));
-    ASSERT_EQ(orderBook.best_bid_price(), Price{55});
+    ASSERT_TRUE(order_book.is_empty(Side::Sell));
+    ASSERT_EQ(order_book.best_bid_price(), Price{55});
 
-    const auto restingBids = orderBook.bid_orders_at(Price{55});
-    ASSERT_EQ(restingBids.size(), 1);
-    EXPECT_EQ(restingBids.front().order_id(), OrderId{4});
-    EXPECT_EQ(restingBids.front().remaining_quantity(), Quantity{50});
+    const auto resting_bids = order_book.orders_at(Side::Buy, Price{55});
+    ASSERT_EQ(resting_bids.size(), 1);
+    EXPECT_EQ(resting_bids.front().order_id(), OrderId{4});
+    EXPECT_EQ(resting_bids.front().remaining_quantity(), Quantity{50});
 }
 
 TEST_F(MatchingSequential, Sequential_InterleavedBuysAndSells) {
-    const auto restingBid = matchingEngine.submit(
-        OrderRequest{OrderId{1}, Side::Buy, Price{50}, Quantity{100}});
-    const auto restingAsk = matchingEngine.submit(
-        OrderRequest{OrderId{2}, Side::Sell, Price{51}, Quantity{100}});
+    const auto resting_bid =
+        matching_engine.submit(OrderRequest{OrderId{1}, Side::Buy, 50, Quantity{100}});
+    const auto resting_ask =
+        matching_engine.submit(OrderRequest{OrderId{2}, Side::Sell, 51, Quantity{100}});
 
-    ASSERT_TRUE(restingBid.has_value());
-    ASSERT_TRUE(restingBid->empty());
-    ASSERT_TRUE(restingAsk.has_value());
-    ASSERT_TRUE(restingAsk->empty());
+    ASSERT_TRUE(resting_bid.has_value());
+    ASSERT_TRUE(resting_bid->empty());
+    ASSERT_TRUE(resting_ask.has_value());
+    ASSERT_TRUE(resting_ask->empty());
 
-    const auto trades = matchingEngine.submit(
-        OrderRequest{OrderId{3}, Side::Buy, Price{51}, Quantity{100}});
+    const auto trades =
+        matching_engine.submit(OrderRequest{OrderId{3}, Side::Buy, 51, Quantity{100}});
 
     ASSERT_TRUE(trades.has_value());
     ASSERT_EQ(trades->size(), 1);
@@ -111,25 +114,25 @@ TEST_F(MatchingSequential, Sequential_InterleavedBuysAndSells) {
     EXPECT_EQ(trades->front().maker_order_id, OrderId{2});
     EXPECT_EQ(trades->front().taker_order_id, OrderId{3});
 
-    ASSERT_TRUE(orderBook.is_empty(Side::Sell));
-    ASSERT_EQ(orderBook.best_bid_price(), Price{50});
+    ASSERT_TRUE(order_book.is_empty(Side::Sell));
+    ASSERT_EQ(order_book.best_bid_price(), Price{50});
 
-    const auto remainingBids = orderBook.bid_orders_at(Price{50});
-    ASSERT_EQ(remainingBids.size(), 1);
-    EXPECT_EQ(remainingBids.front().order_id(), OrderId{1});
-    EXPECT_EQ(remainingBids.front().remaining_quantity(), Quantity{100});
+    const auto remaining_bids = order_book.orders_at(Side::Buy, Price{50});
+    ASSERT_EQ(remaining_bids.size(), 1);
+    EXPECT_EQ(remaining_bids.front().order_id(), OrderId{1});
+    EXPECT_EQ(remaining_bids.front().remaining_quantity(), Quantity{100});
 }
 
 TEST_F(MatchingSequential, Sequential_ManyOrdersSameLevel_DrainedSequentially) {
     for (std::uint64_t id = 1; id <= 5; ++id) {
-        const auto trades = matchingEngine.submit(
-            OrderRequest{OrderId{id}, Side::Sell, Price{50}, Quantity{20}});
+        const auto trades =
+            matching_engine.submit(OrderRequest{OrderId{id}, Side::Sell, 50, Quantity{20}});
         ASSERT_TRUE(trades.has_value());
         ASSERT_TRUE(trades->empty());
     }
 
-    const auto trades = matchingEngine.submit(
-        OrderRequest{OrderId{6}, Side::Buy, Price{50}, Quantity{100}});
+    const auto trades =
+        matching_engine.submit(OrderRequest{OrderId{6}, Side::Buy, 50, Quantity{100}});
 
     ASSERT_TRUE(trades.has_value());
     ASSERT_EQ(trades->size(), 5);
@@ -141,47 +144,47 @@ TEST_F(MatchingSequential, Sequential_ManyOrdersSameLevel_DrainedSequentially) {
         EXPECT_EQ(trades->at(index).quantity, Quantity{20});
     }
 
-    EXPECT_TRUE(orderBook.is_empty(Side::Sell));
-    EXPECT_TRUE(orderBook.is_empty(Side::Buy));
+    EXPECT_TRUE(order_book.is_empty(Side::Sell));
+    EXPECT_TRUE(order_book.is_empty(Side::Buy));
 }
 
 TEST_F(MatchingSequential, Sequential_BookDepthAfterMixedActivity) {
-    const auto bidAt50 = matchingEngine.submit(
-        OrderRequest{OrderId{1}, Side::Buy, Price{50}, Quantity{100}});
-    const auto bidAt49 = matchingEngine.submit(
-        OrderRequest{OrderId{2}, Side::Buy, Price{49}, Quantity{100}});
-    const auto askAt52 = matchingEngine.submit(
-        OrderRequest{OrderId{3}, Side::Sell, Price{52}, Quantity{100}});
-    const auto askAt51 = matchingEngine.submit(
-        OrderRequest{OrderId{4}, Side::Sell, Price{51}, Quantity{50}});
+    const auto bid_at_50 =
+        matching_engine.submit(OrderRequest{OrderId{1}, Side::Buy, 50, Quantity{100}});
+    const auto bid_at_49 =
+        matching_engine.submit(OrderRequest{OrderId{2}, Side::Buy, 49, Quantity{100}});
+    const auto ask_at_52 =
+        matching_engine.submit(OrderRequest{OrderId{3}, Side::Sell, 52, Quantity{100}});
+    const auto ask_at_51 =
+        matching_engine.submit(OrderRequest{OrderId{4}, Side::Sell, 51, Quantity{50}});
 
-    ASSERT_TRUE(bidAt50.has_value());
-    ASSERT_TRUE(bidAt50->empty());
-    ASSERT_TRUE(bidAt49.has_value());
-    ASSERT_TRUE(bidAt49->empty());
-    ASSERT_TRUE(askAt52.has_value());
-    ASSERT_TRUE(askAt52->empty());
-    ASSERT_TRUE(askAt51.has_value());
-    ASSERT_TRUE(askAt51->empty());
+    ASSERT_TRUE(bid_at_50.has_value());
+    ASSERT_TRUE(bid_at_50->empty());
+    ASSERT_TRUE(bid_at_49.has_value());
+    ASSERT_TRUE(bid_at_49->empty());
+    ASSERT_TRUE(ask_at_52.has_value());
+    ASSERT_TRUE(ask_at_52->empty());
+    ASSERT_TRUE(ask_at_51.has_value());
+    ASSERT_TRUE(ask_at_51->empty());
 
-    ASSERT_EQ(orderBook.best_bid_price(), Price{50});
-    const auto bidsAt50Before = orderBook.bid_orders_at(Price{50});
-    const auto bidsAt49Before = orderBook.bid_orders_at(Price{49});
-    ASSERT_EQ(bidsAt50Before.size(), 1);
-    ASSERT_EQ(bidsAt49Before.size(), 1);
-    EXPECT_EQ(bidsAt50Before.front().remaining_quantity(), Quantity{100});
-    EXPECT_EQ(bidsAt49Before.front().remaining_quantity(), Quantity{100});
+    ASSERT_EQ(order_book.best_bid_price(), Price{50});
+    const auto bids_at_50_before = order_book.orders_at(Side::Buy, Price{50});
+    const auto bids_at_49_before = order_book.orders_at(Side::Buy, Price{49});
+    ASSERT_EQ(bids_at_50_before.size(), 1);
+    ASSERT_EQ(bids_at_49_before.size(), 1);
+    EXPECT_EQ(bids_at_50_before.front().remaining_quantity(), Quantity{100});
+    EXPECT_EQ(bids_at_49_before.front().remaining_quantity(), Quantity{100});
 
-    ASSERT_EQ(orderBook.best_ask_price(), Price{51});
-    const auto asksAt51Before = orderBook.ask_orders_at(Price{51});
-    const auto asksAt52Before = orderBook.ask_orders_at(Price{52});
-    ASSERT_EQ(asksAt51Before.size(), 1);
-    ASSERT_EQ(asksAt52Before.size(), 1);
-    EXPECT_EQ(asksAt51Before.front().remaining_quantity(), Quantity{50});
-    EXPECT_EQ(asksAt52Before.front().remaining_quantity(), Quantity{100});
+    ASSERT_EQ(order_book.best_ask_price(), Price{51});
+    const auto asks_at_51_before = order_book.orders_at(Side::Sell, Price{51});
+    const auto asks_at_52_before = order_book.orders_at(Side::Sell, Price{52});
+    ASSERT_EQ(asks_at_51_before.size(), 1);
+    ASSERT_EQ(asks_at_52_before.size(), 1);
+    EXPECT_EQ(asks_at_51_before.front().remaining_quantity(), Quantity{50});
+    EXPECT_EQ(asks_at_52_before.front().remaining_quantity(), Quantity{100});
 
-    const auto trades = matchingEngine.submit(
-        OrderRequest{OrderId{5}, Side::Buy, Price{52}, Quantity{150}});
+    const auto trades =
+        matching_engine.submit(OrderRequest{OrderId{5}, Side::Buy, 52, Quantity{150}});
 
     ASSERT_TRUE(trades.has_value());
     ASSERT_EQ(trades->size(), 2);
@@ -189,16 +192,18 @@ TEST_F(MatchingSequential, Sequential_BookDepthAfterMixedActivity) {
     EXPECT_EQ(trades->at(0).quantity, Quantity{50});
     EXPECT_EQ(trades->at(1).price, Price{52});
     EXPECT_EQ(trades->at(1).quantity, Quantity{100});
-    EXPECT_TRUE(orderBook.is_empty(Side::Sell));
+    EXPECT_TRUE(order_book.is_empty(Side::Sell));
 
-    ASSERT_EQ(orderBook.best_bid_price(), Price{50});
-    const auto bidsAt50After = orderBook.bid_orders_at(Price{50});
-    const auto bidsAt49After = orderBook.bid_orders_at(Price{49});
-    ASSERT_EQ(bidsAt50After.size(), 1);
-    ASSERT_EQ(bidsAt49After.size(), 1);
-    EXPECT_EQ(bidsAt50After.front().order_id(), OrderId{1});
-    EXPECT_EQ(bidsAt50After.front().remaining_quantity(), Quantity{100});
-    EXPECT_EQ(bidsAt49After.front().order_id(), OrderId{2});
-    EXPECT_EQ(bidsAt49After.front().remaining_quantity(), Quantity{100});
-    EXPECT_TRUE(orderBook.bid_orders_at(Price{52}).empty());
+    ASSERT_EQ(order_book.best_bid_price(), Price{50});
+    const auto bids_at_50_after = order_book.orders_at(Side::Buy, Price{50});
+    const auto bids_at_49_after = order_book.orders_at(Side::Buy, Price{49});
+    ASSERT_EQ(bids_at_50_after.size(), 1);
+    ASSERT_EQ(bids_at_49_after.size(), 1);
+    EXPECT_EQ(bids_at_50_after.front().order_id(), OrderId{1});
+    EXPECT_EQ(bids_at_50_after.front().remaining_quantity(), Quantity{100});
+    EXPECT_EQ(bids_at_49_after.front().order_id(), OrderId{2});
+    EXPECT_EQ(bids_at_49_after.front().remaining_quantity(), Quantity{100});
+    EXPECT_TRUE(order_book.orders_at(Side::Buy, Price{52}).empty());
 }
+
+} // namespace

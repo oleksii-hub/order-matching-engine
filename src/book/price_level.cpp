@@ -2,8 +2,8 @@
 
 namespace ome {
 
-void PriceLevel::add_order(const Order &order) noexcept {
-    orders_.emplace_back(order);
+std::vector<Order> PriceLevel::get_orders() const {
+    return {orders_.begin(), orders_.end()};
 }
 
 } // namespace ome

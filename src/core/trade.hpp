@@ -15,7 +15,6 @@ struct Trade {
     OrderId taker_order_id;
     Price price;
     Quantity quantity;
-    SequenceNumber sequence_number;
 };
 
 } // namespace ome

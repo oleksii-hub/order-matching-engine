@@ -5,15 +5,14 @@
 #include "core/price.hpp"
 #include "core/quantity.hpp"
 #include "core/side.hpp"
-#include "utils/sequence_number.hpp"
 #include "utils/assert.hpp"
 
 namespace ome {
 
 class Order {
 public:
-    Order(OrderId id, Side side, Price price, Quantity quantity, SequenceNumber sequence_number)
-        : id_(id), side_(side), price_(price), original_quantity_(quantity), remaining_quantity_(quantity), sequence_number_(sequence_number)
+    Order(OrderId id, Side side, Price price, Quantity quantity)
+        : id_(id), side_(side), price_(price), original_quantity_(quantity), remaining_quantity_(quantity)
     {}
 
     void reduce_quantity(const Quantity quantity) noexcept {
@@ -35,10 +34,6 @@ public:
         return remaining_quantity_;
     }
 
-    [[nodiscard]] constexpr SequenceNumber sequence_number() const noexcept {
-        return sequence_number_;
-    }
-
     [[nodiscard]] constexpr OrderId order_id() const noexcept {
         return id_;
     }
@@ -57,7 +52,6 @@ private:
     Price price_;
     Quantity original_quantity_;
     Quantity remaining_quantity_;
-    SequenceNumber sequence_number_;
 };
 
 } // namespace ome

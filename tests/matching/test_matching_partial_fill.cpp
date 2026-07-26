@@ -1,20 +1,23 @@
 #include <gtest/gtest.h>
 
-#include <matching/matching_engine.hpp>
 #include <book/order_book.hpp>
 #include <core/order_request.hpp>
 #include <core/trade.hpp>
+#include <matching/matching_engine.hpp>
+
+namespace {
 
 using namespace ome;
 
 TEST(MatchingPartialFillTest, PartialFill_IncomingOrderPartiallyFills_RemainderRests) {
-    OrderBook orderBook;
-    MatchingEngine matchingEngine(orderBook);
+    OrderBook order_book;
+    MatchingEngine matching_engine(order_book);
 
-    OrderRequest askOrder{OrderId{1}, Side::Sell, Price{50}, Quantity{100}};
-    OrderRequest bidOrder{OrderId{2}, Side::Buy, Price{50}, Quantity{60}};
-    auto trades1 = matchingEngine.submit(askOrder);
-    auto trades2 = matchingEngine.submit(bidOrder);
+    OrderRequest ask_order{OrderId{1}, Side::Sell, 50, Quantity{100}};
+    OrderRequest bid_order{OrderId{2}, Side::Buy, 50, Quantity{60}};
+    const auto trades1 = matching_engine.submit(ask_order);
+    const auto trades2 = matching_engine.submit(bid_order);
+
     ASSERT_TRUE(trades1.has_value());
     ASSERT_TRUE(trades1->empty());
 
@@ -27,31 +30,31 @@ TEST(MatchingPartialFillTest, PartialFill_IncomingOrderPartiallyFills_RemainderR
     ASSERT_EQ(trades2->at(0).maker_order_id, OrderId{1});
     ASSERT_EQ(trades2->at(0).taker_order_id, OrderId{2});
 
-    ASSERT_EQ(orderBook.best_ask_price(), Price{50});
-    ASSERT_EQ(orderBook.best_bid_price(), std::nullopt);
+    ASSERT_EQ(order_book.best_ask_price(), Price{50});
+    ASSERT_EQ(order_book.best_bid_price(), std::nullopt);
 
-    auto* restingOrder = orderBook.front(Side::Sell);
-    ASSERT_NE(restingOrder, nullptr);
-    ASSERT_EQ(restingOrder->remaining_quantity(), Quantity{40});
-    ASSERT_EQ(restingOrder->original_quantity(), Quantity{100});
-    ASSERT_EQ(restingOrder->price(), Price{50});
-    ASSERT_EQ(restingOrder->side(), Side::Sell);
-    ASSERT_FALSE(restingOrder->is_filled());
+    const auto* resting_order = order_book.front(Side::Sell);
+    ASSERT_NE(resting_order, nullptr);
+    ASSERT_EQ(resting_order->remaining_quantity(), Quantity{40});
+    ASSERT_EQ(resting_order->original_quantity(), Quantity{100});
+    ASSERT_EQ(resting_order->price(), Price{50});
+    ASSERT_EQ(resting_order->side(), Side::Sell);
+    ASSERT_FALSE(resting_order->is_filled());
 
-    ASSERT_TRUE(orderBook.is_empty(Side::Buy));
-    ASSERT_FALSE(orderBook.is_empty(Side::Sell));
+    ASSERT_TRUE(order_book.is_empty(Side::Buy));
+    ASSERT_FALSE(order_book.is_empty(Side::Sell));
 }
 
 class MatchingRestingOrderPartialFillTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        const OrderRequest askOrderA{OrderId{1}, Side::Sell, Price{50}, Quantity{100}};
-        const OrderRequest askOrderB{OrderId{2}, Side::Sell, Price{50}, Quantity{50}};
-        const OrderRequest bidOrder{OrderId{3}, Side::Buy, Price{50}, Quantity{60}};
+        const OrderRequest ask_order_a{OrderId{1}, Side::Sell, 50, Quantity{100}};
+        const OrderRequest ask_order_b{OrderId{2}, Side::Sell, 50, Quantity{50}};
+        const OrderRequest bid_order{OrderId{3}, Side::Buy, 50, Quantity{60}};
 
-        const auto trades1 = matchingEngine.submit(askOrderA);
-        const auto trades2 = matchingEngine.submit(askOrderB);
-        const auto trades3 = matchingEngine.submit(bidOrder);
+        const auto trades1 = matching_engine.submit(ask_order_a);
+        const auto trades2 = matching_engine.submit(ask_order_b);
+        const auto trades3 = matching_engine.submit(bid_order);
 
         ASSERT_TRUE(trades1.has_value());
         ASSERT_TRUE(trades1->empty());
@@ -67,36 +70,38 @@ protected:
         ASSERT_EQ(trade.taker_order_id, OrderId{3});
     }
 
-    OrderBook orderBook;
-    MatchingEngine matchingEngine{orderBook};
+    OrderBook order_book;
+    MatchingEngine matching_engine{order_book};
 };
 
-TEST_F(MatchingRestingOrderPartialFillTest, PartialFill_RestingOrderPartiallyFills_KeepsQueuePosition) {
-    ASSERT_EQ(orderBook.best_ask_price(), Price{50});
-    ASSERT_EQ(orderBook.best_bid_price(), std::nullopt);
+TEST_F(MatchingRestingOrderPartialFillTest,
+       PartialFill_RestingOrderPartiallyFills_KeepsQueuePosition) {
+    ASSERT_EQ(order_book.best_ask_price(), Price{50});
+    ASSERT_EQ(order_book.best_bid_price(), std::nullopt);
 
-    auto* restingOrder = orderBook.front(Side::Sell);
-    ASSERT_NE(restingOrder, nullptr);
-    ASSERT_EQ(restingOrder->remaining_quantity(), Quantity{40});
-    ASSERT_EQ(restingOrder->original_quantity(), Quantity{100});
-    ASSERT_EQ(restingOrder->price(), Price{50});
-    ASSERT_EQ(restingOrder->side(), Side::Sell);
-    ASSERT_FALSE(restingOrder->is_filled());
+    const auto* resting_order = order_book.front(Side::Sell);
+    ASSERT_NE(resting_order, nullptr);
+    ASSERT_EQ(resting_order->remaining_quantity(), Quantity{40});
+    ASSERT_EQ(resting_order->original_quantity(), Quantity{100});
+    ASSERT_EQ(resting_order->price(), Price{50});
+    ASSERT_EQ(resting_order->side(), Side::Sell);
+    ASSERT_FALSE(resting_order->is_filled());
 
-    ASSERT_TRUE(orderBook.is_empty(Side::Buy));
-    ASSERT_FALSE(orderBook.is_empty(Side::Sell));
+    ASSERT_TRUE(order_book.is_empty(Side::Buy));
+    ASSERT_FALSE(order_book.is_empty(Side::Sell));
 
-    auto askOrders = orderBook.ask_orders_at(Price{50});
-    ASSERT_EQ(askOrders.size(), 2);
-    ASSERT_EQ(askOrders.at(0).order_id(), OrderId{1});
-    ASSERT_EQ(askOrders.at(1).order_id(), OrderId{2});
-    ASSERT_EQ(askOrders.at(0).remaining_quantity(), Quantity{40});
-    ASSERT_EQ(askOrders.at(1).remaining_quantity(), Quantity{50});
+    const auto ask_orders = order_book.orders_at(Side::Sell, Price{50});
+    ASSERT_EQ(ask_orders.size(), 2);
+    ASSERT_EQ(ask_orders.at(0).order_id(), OrderId{1});
+    ASSERT_EQ(ask_orders.at(1).order_id(), OrderId{2});
+    ASSERT_EQ(ask_orders.at(0).remaining_quantity(), Quantity{40});
+    ASSERT_EQ(ask_orders.at(1).remaining_quantity(), Quantity{50});
 }
 
-TEST_F(MatchingRestingOrderPartialFillTest, PartialFill_RestingOrderPartiallyFills_NextIncomingMatchesFront) {
-    const OrderRequest nextBidOrder{OrderId{4}, Side::Buy, Price{50}, Quantity{40}};
-    const auto trades = matchingEngine.submit(nextBidOrder);
+TEST_F(MatchingRestingOrderPartialFillTest,
+       PartialFill_RestingOrderPartiallyFills_NextIncomingMatchesFront) {
+    const OrderRequest next_bid_order{OrderId{4}, Side::Buy, 50, Quantity{40}};
+    const auto trades = matching_engine.submit(next_bid_order);
 
     ASSERT_TRUE(trades.has_value());
     ASSERT_EQ(trades->size(), 1);
@@ -107,22 +112,23 @@ TEST_F(MatchingRestingOrderPartialFillTest, PartialFill_RestingOrderPartiallyFil
     ASSERT_EQ(trade.maker_order_id, OrderId{1});
     ASSERT_EQ(trade.taker_order_id, OrderId{4});
 
-    const auto askOrders = orderBook.ask_orders_at(Price{50});
-    ASSERT_EQ(askOrders.size(), 1);
-    ASSERT_EQ(askOrders.at(0).order_id(), OrderId{2});
-    ASSERT_EQ(askOrders.at(0).remaining_quantity(), Quantity{50});
+    const auto ask_orders = order_book.orders_at(Side::Sell, Price{50});
+    ASSERT_EQ(ask_orders.size(), 1);
+    ASSERT_EQ(ask_orders.at(0).order_id(), OrderId{2});
+    ASSERT_EQ(ask_orders.at(0).remaining_quantity(), Quantity{50});
 }
 
 TEST(MatchingPartialFillTest, PartialFill_IncomingPartiallyFillsMultipleLevels_RemainderRests) {
-    OrderBook orderBook;
-    MatchingEngine matchingEngine(orderBook);
+    OrderBook order_book;
+    MatchingEngine matching_engine(order_book);
 
-    OrderRequest askOrderA{OrderId{1}, Side::Sell, Price{50}, Quantity{30}};
-    OrderRequest askOrderB{OrderId{2}, Side::Sell, Price{51}, Quantity{30}};
-    OrderRequest bidOrder{OrderId{3}, Side::Buy, Price{55}, Quantity{100}};
-    auto trades1 = matchingEngine.submit(askOrderA);
-    auto trades2 = matchingEngine.submit(askOrderB);
-    auto trades3 = matchingEngine.submit(bidOrder);
+    OrderRequest ask_order_a{OrderId{1}, Side::Sell, 50, Quantity{30}};
+    OrderRequest ask_order_b{OrderId{2}, Side::Sell, 51, Quantity{30}};
+    OrderRequest bid_order{OrderId{3}, Side::Buy, 55, Quantity{100}};
+    const auto trades1 = matching_engine.submit(ask_order_a);
+    const auto trades2 = matching_engine.submit(ask_order_b);
+    const auto trades3 = matching_engine.submit(bid_order);
+
     ASSERT_TRUE(trades1.has_value());
     ASSERT_TRUE(trades1->empty());
 
@@ -143,29 +149,30 @@ TEST(MatchingPartialFillTest, PartialFill_IncomingPartiallyFillsMultipleLevels_R
     ASSERT_EQ(trades3->at(1).maker_order_id, OrderId{2});
     ASSERT_EQ(trades3->at(1).taker_order_id, OrderId{3});
 
-    ASSERT_EQ(orderBook.best_bid_price(), Price{55});
-    ASSERT_EQ(orderBook.best_ask_price(), std::nullopt);
+    ASSERT_EQ(order_book.best_bid_price(), Price{55});
+    ASSERT_EQ(order_book.best_ask_price(), std::nullopt);
 
-    auto* restingOrder = orderBook.front(Side::Buy);
-    ASSERT_NE(restingOrder, nullptr);
-    ASSERT_EQ(restingOrder->remaining_quantity(), Quantity{40});
-    ASSERT_EQ(restingOrder->original_quantity(), Quantity{100});
-    ASSERT_EQ(restingOrder->price(), Price{55});
-    ASSERT_EQ(restingOrder->side(), Side::Buy);
-    ASSERT_FALSE(restingOrder->is_filled());
+    const auto* resting_order = order_book.front(Side::Buy);
+    ASSERT_NE(resting_order, nullptr);
+    ASSERT_EQ(resting_order->remaining_quantity(), Quantity{40});
+    ASSERT_EQ(resting_order->original_quantity(), Quantity{100});
+    ASSERT_EQ(resting_order->price(), Price{55});
+    ASSERT_EQ(resting_order->side(), Side::Buy);
+    ASSERT_FALSE(resting_order->is_filled());
 
-    ASSERT_TRUE(orderBook.is_empty(Side::Sell));
-    ASSERT_FALSE(orderBook.is_empty(Side::Buy));
+    ASSERT_TRUE(order_book.is_empty(Side::Sell));
+    ASSERT_FALSE(order_book.is_empty(Side::Buy));
 }
 
 TEST(MatchingPartialFillTest, PartialFill_QuantityAccountingIsExact) {
-    OrderBook orderBook;
-    MatchingEngine matchingEngine(orderBook);
+    OrderBook order_book;
+    MatchingEngine matching_engine(order_book);
 
-    OrderRequest askOrder{OrderId{1}, Side::Sell, Price{50}, Quantity{73}};
-    OrderRequest bidOrder{OrderId{3}, Side::Buy, Price{50}, Quantity{41}};
-    auto trades1 = matchingEngine.submit(askOrder);
-    auto trades2 = matchingEngine.submit(bidOrder);
+    OrderRequest ask_order{OrderId{1}, Side::Sell, 50, Quantity{73}};
+    OrderRequest bid_order{OrderId{3}, Side::Buy, 50, Quantity{41}};
+    const auto trades1 = matching_engine.submit(ask_order);
+    const auto trades2 = matching_engine.submit(bid_order);
+
     ASSERT_TRUE(trades1.has_value());
     ASSERT_TRUE(trades1->empty());
 
@@ -178,14 +185,16 @@ TEST(MatchingPartialFillTest, PartialFill_QuantityAccountingIsExact) {
     ASSERT_EQ(trades2->at(0).maker_order_id, OrderId{1});
     ASSERT_EQ(trades2->at(0).taker_order_id, OrderId{3});
 
-    auto* restingOrder = orderBook.front(Side::Sell);
-    ASSERT_NE(restingOrder, nullptr);
-    ASSERT_EQ(restingOrder->remaining_quantity(), Quantity{32});
-    ASSERT_EQ(restingOrder->original_quantity(), Quantity{73});
-    ASSERT_EQ(restingOrder->price(), Price{50});
-    ASSERT_EQ(restingOrder->side(), Side::Sell);
-    ASSERT_FALSE(restingOrder->is_filled());
+    const auto* resting_order = order_book.front(Side::Sell);
+    ASSERT_NE(resting_order, nullptr);
+    ASSERT_EQ(resting_order->remaining_quantity(), Quantity{32});
+    ASSERT_EQ(resting_order->original_quantity(), Quantity{73});
+    ASSERT_EQ(resting_order->price(), Price{50});
+    ASSERT_EQ(resting_order->side(), Side::Sell);
+    ASSERT_FALSE(resting_order->is_filled());
 
-    ASSERT_TRUE(orderBook.is_empty(Side::Buy));
-    ASSERT_FALSE(orderBook.is_empty(Side::Sell));
+    ASSERT_TRUE(order_book.is_empty(Side::Buy));
+    ASSERT_FALSE(order_book.is_empty(Side::Sell));
 }
+
+} // namespace

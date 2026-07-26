@@ -1,20 +1,23 @@
 #include <gtest/gtest.h>
 
-#include <matching/matching_engine.hpp>
 #include <book/order_book.hpp>
 #include <core/order_request.hpp>
 #include <core/trade.hpp>
+#include <matching/matching_engine.hpp>
+
+namespace {
 
 using namespace ome;
 
 TEST(MatchingFullFillTest, FullFill_ExactMatch_SingleTrade) {
-    OrderBook orderBook;
-    MatchingEngine matchingEngine(orderBook);
+    OrderBook order_book;
+    MatchingEngine matching_engine(order_book);
 
-    OrderRequest bidOrder{OrderId{1}, Side::Buy, Price{50}, Quantity{1}};
-    OrderRequest askOrder{OrderId{2}, Side::Sell, Price{50}, Quantity{1}};
-    auto trades1 = matchingEngine.submit(bidOrder);
-    auto trades2 = matchingEngine.submit(askOrder);
+    OrderRequest bid_order{OrderId{1}, Side::Buy, 50, Quantity{1}};
+    OrderRequest ask_order{OrderId{2}, Side::Sell, 50, Quantity{1}};
+    const auto trades1 = matching_engine.submit(bid_order);
+    const auto trades2 = matching_engine.submit(ask_order);
+
     ASSERT_TRUE(trades1.has_value());
     ASSERT_TRUE(trades1->empty());
 
@@ -27,23 +30,24 @@ TEST(MatchingFullFillTest, FullFill_ExactMatch_SingleTrade) {
     ASSERT_EQ(trades2->at(0).maker_order_id, OrderId{1});
     ASSERT_EQ(trades2->at(0).taker_order_id, OrderId{2});
 
-    ASSERT_EQ(orderBook.best_ask_price(), std::nullopt);
-    ASSERT_EQ(orderBook.best_bid_price(), std::nullopt);
-    ASSERT_EQ(orderBook.front(Side::Sell), nullptr);
-    ASSERT_EQ(orderBook.front(Side::Buy), nullptr);
+    ASSERT_EQ(order_book.best_ask_price(), std::nullopt);
+    ASSERT_EQ(order_book.best_bid_price(), std::nullopt);
+    ASSERT_EQ(order_book.front(Side::Sell), nullptr);
+    ASSERT_EQ(order_book.front(Side::Buy), nullptr);
 
-    ASSERT_TRUE(orderBook.is_empty(Side::Buy));
-    ASSERT_TRUE(orderBook.is_empty(Side::Sell));
+    ASSERT_TRUE(order_book.is_empty(Side::Buy));
+    ASSERT_TRUE(order_book.is_empty(Side::Sell));
 }
 
 TEST(MatchingFullFillTest, FullFill_TakerBuysAtBetterPrice) {
-    OrderBook orderBook;
-    MatchingEngine matchingEngine(orderBook);
+    OrderBook order_book;
+    MatchingEngine matching_engine(order_book);
 
-    OrderRequest askOrder{OrderId{1}, Side::Sell, Price{49}, Quantity{100}};
-    OrderRequest bidOrder{OrderId{2}, Side::Buy, Price{51}, Quantity{100}};
-    auto trades1 = matchingEngine.submit(askOrder);
-    auto trades2 = matchingEngine.submit(bidOrder);
+    OrderRequest ask_order{OrderId{1}, Side::Sell, 49, Quantity{100}};
+    OrderRequest bid_order{OrderId{2}, Side::Buy, 51, Quantity{100}};
+    const auto trades1 = matching_engine.submit(ask_order);
+    const auto trades2 = matching_engine.submit(bid_order);
+
     ASSERT_TRUE(trades1.has_value());
     ASSERT_TRUE(trades1->empty());
 
@@ -56,23 +60,24 @@ TEST(MatchingFullFillTest, FullFill_TakerBuysAtBetterPrice) {
     ASSERT_EQ(trades2->at(0).maker_order_id, OrderId{1});
     ASSERT_EQ(trades2->at(0).taker_order_id, OrderId{2});
 
-    ASSERT_EQ(orderBook.best_ask_price(), std::nullopt);
-    ASSERT_EQ(orderBook.best_bid_price(), std::nullopt);
-    ASSERT_EQ(orderBook.front(Side::Sell), nullptr);
-    ASSERT_EQ(orderBook.front(Side::Buy), nullptr);
+    ASSERT_EQ(order_book.best_ask_price(), std::nullopt);
+    ASSERT_EQ(order_book.best_bid_price(), std::nullopt);
+    ASSERT_EQ(order_book.front(Side::Sell), nullptr);
+    ASSERT_EQ(order_book.front(Side::Buy), nullptr);
 
-    ASSERT_TRUE(orderBook.is_empty(Side::Buy));
-    ASSERT_TRUE(orderBook.is_empty(Side::Sell));
+    ASSERT_TRUE(order_book.is_empty(Side::Buy));
+    ASSERT_TRUE(order_book.is_empty(Side::Sell));
 }
 
 TEST(MatchingFullFillTest, FullFill_TakerSellsAtBetterPrice) {
-    OrderBook orderBook;
-    MatchingEngine matchingEngine(orderBook);
+    OrderBook order_book;
+    MatchingEngine matching_engine(order_book);
 
-    OrderRequest bidOrder{OrderId{1}, Side::Buy, Price{51}, Quantity{100}};
-    OrderRequest askOrder{OrderId{2}, Side::Sell, Price{49}, Quantity{100}};
-    auto trades1 = matchingEngine.submit(bidOrder);
-    auto trades2 = matchingEngine.submit(askOrder);
+    OrderRequest bid_order{OrderId{1}, Side::Buy, 51, Quantity{100}};
+    OrderRequest ask_order{OrderId{2}, Side::Sell, 49, Quantity{100}};
+    const auto trades1 = matching_engine.submit(bid_order);
+    const auto trades2 = matching_engine.submit(ask_order);
+
     ASSERT_TRUE(trades1.has_value());
     ASSERT_TRUE(trades1->empty());
 
@@ -85,25 +90,26 @@ TEST(MatchingFullFillTest, FullFill_TakerSellsAtBetterPrice) {
     ASSERT_EQ(trades2->at(0).maker_order_id, OrderId{1});
     ASSERT_EQ(trades2->at(0).taker_order_id, OrderId{2});
 
-    ASSERT_EQ(orderBook.best_ask_price(), std::nullopt);
-    ASSERT_EQ(orderBook.best_bid_price(), std::nullopt);
-    ASSERT_EQ(orderBook.front(Side::Sell), nullptr);
-    ASSERT_EQ(orderBook.front(Side::Buy), nullptr);
+    ASSERT_EQ(order_book.best_ask_price(), std::nullopt);
+    ASSERT_EQ(order_book.best_bid_price(), std::nullopt);
+    ASSERT_EQ(order_book.front(Side::Sell), nullptr);
+    ASSERT_EQ(order_book.front(Side::Buy), nullptr);
 
-    ASSERT_TRUE(orderBook.is_empty(Side::Buy));
-    ASSERT_TRUE(orderBook.is_empty(Side::Sell));
+    ASSERT_TRUE(order_book.is_empty(Side::Buy));
+    ASSERT_TRUE(order_book.is_empty(Side::Sell));
 }
 
 TEST(MatchingFullFillTest, FullFill_IncomingAgainstMultipleOrdersSameLevel) {
-    OrderBook orderBook;
-    MatchingEngine matchingEngine(orderBook);
+    OrderBook order_book;
+    MatchingEngine matching_engine(order_book);
 
-    OrderRequest askOrderA{OrderId{1}, Side::Sell, Price{50}, Quantity{40}};
-    OrderRequest askOrderB{OrderId{2}, Side::Sell, Price{50}, Quantity{60}};
-    OrderRequest bidOrder{OrderId{3}, Side::Buy, Price{50}, Quantity{100}};
-    auto trades1 = matchingEngine.submit(askOrderA);
-    auto trades2 = matchingEngine.submit(askOrderB);
-    auto trades3 = matchingEngine.submit(bidOrder);
+    OrderRequest ask_order_a{OrderId{1}, Side::Sell, 50, Quantity{40}};
+    OrderRequest ask_order_b{OrderId{2}, Side::Sell, 50, Quantity{60}};
+    OrderRequest bid_order{OrderId{3}, Side::Buy, 50, Quantity{100}};
+    const auto trades1 = matching_engine.submit(ask_order_a);
+    const auto trades2 = matching_engine.submit(ask_order_b);
+    const auto trades3 = matching_engine.submit(bid_order);
+
     ASSERT_TRUE(trades1.has_value());
     ASSERT_TRUE(trades1->empty());
     ASSERT_TRUE(trades2.has_value());
@@ -123,25 +129,26 @@ TEST(MatchingFullFillTest, FullFill_IncomingAgainstMultipleOrdersSameLevel) {
     ASSERT_EQ(trades3->at(1).maker_order_id, OrderId{2});
     ASSERT_EQ(trades3->at(1).taker_order_id, OrderId{3});
 
-    ASSERT_EQ(orderBook.best_ask_price(), std::nullopt);
-    ASSERT_EQ(orderBook.best_bid_price(), std::nullopt);
-    ASSERT_EQ(orderBook.front(Side::Sell), nullptr);
-    ASSERT_EQ(orderBook.front(Side::Buy), nullptr);
+    ASSERT_EQ(order_book.best_ask_price(), std::nullopt);
+    ASSERT_EQ(order_book.best_bid_price(), std::nullopt);
+    ASSERT_EQ(order_book.front(Side::Sell), nullptr);
+    ASSERT_EQ(order_book.front(Side::Buy), nullptr);
 
-    ASSERT_TRUE(orderBook.is_empty(Side::Buy));
-    ASSERT_TRUE(orderBook.is_empty(Side::Sell));
+    ASSERT_TRUE(order_book.is_empty(Side::Buy));
+    ASSERT_TRUE(order_book.is_empty(Side::Sell));
 }
 
 TEST(MatchingFullFillTest, FullFill_IncomingAgainstMultiplePriceLevels) {
-    OrderBook orderBook;
-    MatchingEngine matchingEngine(orderBook);
+    OrderBook order_book;
+    MatchingEngine matching_engine(order_book);
 
-    OrderRequest askOrderA{OrderId{1}, Side::Sell, Price{50}, Quantity{50}};
-    OrderRequest askOrderB{OrderId{2}, Side::Sell, Price{51}, Quantity{50}};
-    OrderRequest bidOrder{OrderId{3}, Side::Buy, Price{52}, Quantity{100}};
-    auto trades1 = matchingEngine.submit(askOrderA);
-    auto trades2 = matchingEngine.submit(askOrderB);
-    auto trades3 = matchingEngine.submit(bidOrder);
+    OrderRequest ask_order_a{OrderId{1}, Side::Sell, 50, Quantity{50}};
+    OrderRequest ask_order_b{OrderId{2}, Side::Sell, 51, Quantity{50}};
+    OrderRequest bid_order{OrderId{3}, Side::Buy, 52, Quantity{100}};
+    const auto trades1 = matching_engine.submit(ask_order_a);
+    const auto trades2 = matching_engine.submit(ask_order_b);
+    const auto trades3 = matching_engine.submit(bid_order);
+
     ASSERT_TRUE(trades1.has_value());
     ASSERT_TRUE(trades1->empty());
     ASSERT_TRUE(trades2.has_value());
@@ -161,11 +168,13 @@ TEST(MatchingFullFillTest, FullFill_IncomingAgainstMultiplePriceLevels) {
     ASSERT_EQ(trades3->at(1).maker_order_id, OrderId{2});
     ASSERT_EQ(trades3->at(1).taker_order_id, OrderId{3});
 
-    ASSERT_EQ(orderBook.best_ask_price(), std::nullopt);
-    ASSERT_EQ(orderBook.best_bid_price(), std::nullopt);
-    ASSERT_EQ(orderBook.front(Side::Sell), nullptr);
-    ASSERT_EQ(orderBook.front(Side::Buy), nullptr);
+    ASSERT_EQ(order_book.best_ask_price(), std::nullopt);
+    ASSERT_EQ(order_book.best_bid_price(), std::nullopt);
+    ASSERT_EQ(order_book.front(Side::Sell), nullptr);
+    ASSERT_EQ(order_book.front(Side::Buy), nullptr);
 
-    ASSERT_TRUE(orderBook.is_empty(Side::Buy));
-    ASSERT_TRUE(orderBook.is_empty(Side::Sell));
+    ASSERT_TRUE(order_book.is_empty(Side::Buy));
+    ASSERT_TRUE(order_book.is_empty(Side::Sell));
 }
+
+} // namespace

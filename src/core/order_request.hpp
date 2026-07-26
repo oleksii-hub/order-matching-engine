@@ -11,12 +11,9 @@ namespace ome {
 struct OrderRequest {
     OrderId id;
     Side side;
-    Price price;
-    Quantity quantity{};
+    std::int64_t price;
+    Quantity quantity;
 };
-
-static_assert(!std::is_default_constructible_v<OrderRequest>,
-              "OrderRequest must always carry a price; no meaningful default");
 
 } // namespace ome
 

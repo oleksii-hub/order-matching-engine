@@ -1,6 +1,8 @@
 #ifndef ORDER_MATCHING_ENGINE_QUANTITY_HPP
 #define ORDER_MATCHING_ENGINE_QUANTITY_HPP
 #include <cstdint>
+#include <compare>
+#include <limits>
 #include "utils/assert.hpp"
 
 namespace ome {
@@ -34,12 +36,14 @@ public:
 
     friend constexpr auto operator<=>(const Quantity&, const Quantity&) = default;
 
-    constexpr Quantity operator +=(const Quantity& other) noexcept {
+    constexpr Quantity& operator +=(const Quantity& other) noexcept {
+        OME_ASSERT(value_ > std::numeric_limits<value_type>::max() - other.value_);
+
         value_ += other.value_;
         return *this;
     }
 
-    constexpr Quantity operator -=(const Quantity& other) noexcept {
+    constexpr Quantity& operator -=(const Quantity& other) noexcept {
         OME_ASSERT(other.value_ <= value_);
 
         value_ -= other.value_;

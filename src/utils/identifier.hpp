@@ -2,7 +2,6 @@
 #define ORDER_MATCHING_ENGINE_IDENTIFIER_HPP
 
 #include <concepts>
-#include <compare>
 
 namespace ome {
 
@@ -25,10 +24,10 @@ public:
     }
 
     static constexpr Identifier invalid() noexcept {
-        return Identifier{InvalidValue};
+        return Identifier{ InvalidValue };
     }
 
-    friend constexpr auto operator<=> (const Identifier&, const Identifier&) = default;
+    constexpr bool operator== (const Identifier&) const = default;
 private:
     ValueType value_{ InvalidValue };
 };
