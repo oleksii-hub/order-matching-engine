@@ -5,7 +5,6 @@
 #include "core/price.hpp"
 #include "core/quantity.hpp"
 #include "core/trade_id.hpp"
-#include "utils/sequence_number.hpp"
 
 namespace ome {
 

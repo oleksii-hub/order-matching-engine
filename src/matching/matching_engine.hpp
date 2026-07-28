@@ -4,8 +4,9 @@
 #include <vector>
 #include <expected>
 
-#include "utils/sequence_number.hpp"
 #include "core/order_error.hpp"
+#include "core/order_id.hpp"
+#include "core/trade_id.hpp"
 
 namespace ome {
 
@@ -20,11 +21,12 @@ public:
         : order_book_(order_book) {}
 
     std::expected<std::vector<Trade>, OrderError> submit(const OrderRequest& order);
+    [[nodiscard]] std::expected<void, OrderError> cancel(OrderId order_id);
 private:
     void match(Order& order, std::vector<Trade>& trades);
 
     OrderBook& order_book_;
-    std::uint64_t next_trade_{1};
+    TradeId::value_type next_trade_{1};
 };
 
 } // namespace ome

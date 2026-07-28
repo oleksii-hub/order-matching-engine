@@ -2,7 +2,7 @@
 
 namespace ome {
 
-std::vector<Order> PriceLevel::get_orders() const {
+std::vector<Order> PriceLevel::orders() const {
     return {orders_.begin(), orders_.end()};
 }
 

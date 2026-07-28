@@ -2,6 +2,8 @@
 #define ORDER_MATCHING_ENGINE_IDENTIFIER_HPP
 
 #include <concepts>
+#include <functional>
+#include <cstddef>
 
 namespace ome {
 
@@ -33,5 +35,13 @@ private:
 };
 
 } // namespace ome
+
+template <typename Tag, std::integral ValueType, ValueType InvalidValue>
+struct std::hash<ome::Identifier<Tag, ValueType, InvalidValue>> {
+    [[nodiscard]] std::size_t
+    operator()(const ome::Identifier<Tag, ValueType, InvalidValue>& id) const noexcept {
+        return std::hash<ValueType>{}(id.value());
+    }
+};
 
 #endif //ORDER_MATCHING_ENGINE_IDENTIFIER_HPP

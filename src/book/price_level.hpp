@@ -1,6 +1,6 @@
 #ifndef ORDER_MATCHING_ENGINE_PRICE_LEVEL_HPP
 #define ORDER_MATCHING_ENGINE_PRICE_LEVEL_HPP
-#include <deque>
+#include <list>
 
 #include "core/order.hpp"
 
@@ -10,23 +10,29 @@ namespace ome {
 
 class PriceLevel {
 public:
-    void add_order(const Order& order);
+    using iterator = std::list<Order>::iterator;
+
+    iterator add(const Order& order);
     void pop_front() noexcept;
     [[nodiscard]] Order& front() noexcept;
-    [[nodiscard]] Order& back() noexcept;
     [[nodiscard]] const Order& front() const noexcept;
-    [[nodiscard]] const Order& back() const noexcept;
+    void erase(iterator it) noexcept;
 
     [[nodiscard]] bool empty() const noexcept;
 
-    [[nodiscard]] std::vector<Order> get_orders() const;
+    [[nodiscard]] std::vector<Order> orders() const;
 
 private:
-    std::deque<Order> orders_;
+    std::list<Order> orders_;
 };
 
-inline void PriceLevel::add_order(const Order& order) {
+inline PriceLevel::iterator PriceLevel::add(const Order& order) {
     orders_.emplace_back(order);
+    return std::prev(orders_.end());
+}
+
+inline void PriceLevel::erase(iterator it) noexcept {
+    orders_.erase(it);
 }
 
 inline void PriceLevel::pop_front() noexcept {
@@ -43,18 +49,6 @@ inline const Order& PriceLevel::front() const noexcept {
     OME_ASSERT(!orders_.empty());
 
     return orders_.front();
-}
-
-inline Order& PriceLevel::back() noexcept {
-    OME_ASSERT(!orders_.empty());
-
-    return orders_.back();
-}
-
-inline const Order& PriceLevel::back() const noexcept {
-    OME_ASSERT(!orders_.empty());
-
-    return orders_.back();
 }
 
 inline bool PriceLevel::empty() const noexcept {

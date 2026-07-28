@@ -15,12 +15,18 @@ std::expected<std::vector<Trade>, OrderError> MatchingEngine::submit(const Order
         return std::unexpected(validate_result.error());
     }
 
-    Order internal_order{order.id, order.side, Price{order.price}, order.quantity};
+    if (order_book_.contains(order.id)) {
+        return std::unexpected(OrderError::DuplicateId);
+    }
 
+    Order internal_order{order.id, order.side, Price{order.price}, order.quantity};
     std::vector<Trade> trades;
     match(internal_order, trades);
 
     return trades;
+}
+std::expected<void, OrderError> MatchingEngine::cancel(OrderId order_id) {
+    return order_book_.cancel(order_id);
 }
 
 void MatchingEngine::match(Order& order, std::vector<Trade>& trades) {
@@ -55,7 +61,7 @@ void MatchingEngine::match(Order& order, std::vector<Trade>& trades) {
     }
 
     if (!order.is_filled())
-        order_book_.add_order(order);
+        order_book_.add(order);
 }
 
 } // namespace ome

@@ -11,7 +11,7 @@ TEST(TestOrderBook, BidBook_AddSingleOrder_BestPriceIsOrderPrice) {
     Order buy_order{OrderId{1}, Side::Buy, Price{50}, Quantity{1}};
     OrderBook order_book;
 
-    order_book.add_order(buy_order);
+    order_book.add(buy_order);
 
     const auto best_bid = order_book.best_bid_price();
     EXPECT_TRUE(best_bid.has_value());
@@ -25,7 +25,7 @@ TEST(TestOrderBook, AskBook_AddSingleOrder_BestPriceIsOrderPrice) {
     Order sell_order{OrderId{1}, Side::Sell, Price{50}, Quantity{1}};
     OrderBook order_book;
 
-    order_book.add_order(sell_order);
+    order_book.add(sell_order);
 
     const auto best_ask = order_book.best_ask_price();
     EXPECT_TRUE(best_ask.has_value());
@@ -52,9 +52,9 @@ TEST(TestOrderBook, BidBook_MultipleOrders_SortedDescending) {
     Order order2{OrderId{2}, Side::Buy, Price{48}, Quantity{1}};
     Order order3{OrderId{3}, Side::Buy, Price{49}, Quantity{1}};
 
-    order_book.add_order(order1);
-    order_book.add_order(order2);
-    order_book.add_order(order3);
+    order_book.add(order1);
+    order_book.add(order2);
+    order_book.add(order3);
 
     const auto best_bid = order_book.best_bid_price();
     EXPECT_TRUE(best_bid.has_value());
@@ -68,9 +68,9 @@ TEST(TestOrderBook, AskBook_MultipleOrders_SortedAscending) {
     Order order2{OrderId{2}, Side::Sell, Price{51}, Quantity{1}};
     Order order3{OrderId{3}, Side::Sell, Price{52}, Quantity{1}};
 
-    order_book.add_order(order1);
-    order_book.add_order(order2);
-    order_book.add_order(order3);
+    order_book.add(order1);
+    order_book.add(order2);
+    order_book.add(order3);
 
     const auto best_ask = order_book.best_ask_price();
     EXPECT_TRUE(best_ask.has_value());
@@ -85,10 +85,10 @@ TEST(TestOrderBook, BidBook_TwoOrdersSamePrice_StoredInFIFOOrder) {
     Order order_c{OrderId{4}, Side::Buy, Price{50}, Quantity{3}};
     Order order_d{OrderId{3}, Side::Buy, Price{50}, Quantity{4}};
 
-    order_book.add_order(order_a);
-    order_book.add_order(order_b);
-    order_book.add_order(order_c);
-    order_book.add_order(order_d);
+    order_book.add(order_a);
+    order_book.add(order_b);
+    order_book.add(order_c);
+    order_book.add(order_d);
 
     const auto orders = order_book.orders_at(Side::Buy, Price{50});
     ASSERT_EQ(orders.size(), 4);
@@ -109,10 +109,10 @@ TEST(TestOrderBook, AskBook_TwoOrdersSamePrice_StoredInFIFOOrder) {
     Order order_c{OrderId{4}, Side::Sell, Price{50}, Quantity{3}};
     Order order_d{OrderId{3}, Side::Sell, Price{50}, Quantity{4}};
 
-    order_book.add_order(order_a);
-    order_book.add_order(order_b);
-    order_book.add_order(order_c);
-    order_book.add_order(order_d);
+    order_book.add(order_a);
+    order_book.add(order_b);
+    order_book.add(order_c);
+    order_book.add(order_d);
 
     const auto orders = order_book.orders_at(Side::Sell, Price{50});
     ASSERT_EQ(orders.size(), 4);
@@ -134,11 +134,11 @@ TEST(TestOrderBook, BidBook_MultipleLevels_EachLevelHoldsItsOwnOrders) {
     Order order4{OrderId{4}, Side::Buy, Price{49}, Quantity{1}};
     Order order5{OrderId{5}, Side::Buy, Price{49}, Quantity{1}};
 
-    order_book.add_order(order1);
-    order_book.add_order(order2);
-    order_book.add_order(order3);
-    order_book.add_order(order4);
-    order_book.add_order(order5);
+    order_book.add(order1);
+    order_book.add(order2);
+    order_book.add(order3);
+    order_book.add(order4);
+    order_book.add(order5);
 
     const auto orders_at_50 = order_book.orders_at(Side::Buy, Price{50});
     const auto orders_at_49 = order_book.orders_at(Side::Buy, Price{49});
