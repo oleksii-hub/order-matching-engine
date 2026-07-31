@@ -1,10 +1,77 @@
 cmake_minimum_required(VERSION 3.24)
 
+# ---------------------------------------------------------------------------
+# Compiler selection (Linux, before project())
+#
+# This project needs GCC 14+ (see the compiler floor below). Ubuntu 24.04 still
+# ships GCC 13 as the default 'c++', and IDEs -- CLion in particular -- invoke
+# CMake with no CXX in the environment, so they silently pick that default and
+# fail where a shell with CXX=g++-14 succeeds.
+#
+# If the user has expressed no preference and the default 'c++' is a too-old
+# GCC, reach for the newest g++-N on PATH instead. An explicit CXX or
+# -DCMAKE_CXX_COMPILER always wins, and nothing here runs off Linux, so the
+# MSVC build is untouched. This cannot live in CMakePresets.json: cacheVariables
+# cannot be made conditional, and a preset inheriting a false-condition preset
+# is itself disabled.
+# ---------------------------------------------------------------------------
+if (CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux"
+        AND NOT DEFINED CMAKE_CXX_COMPILER
+        AND NOT DEFINED ENV{CXX})
+
+    execute_process(
+            COMMAND c++ -dumpfullversion
+            OUTPUT_VARIABLE ome_default_cxx_version
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET
+            RESULT_VARIABLE ome_default_cxx_probe
+    )
+
+    # A non-zero result means 'c++' is absent or isn't GCC (clang rejects
+    # -dumpfullversion). Either way there is nothing to correct -- leave the
+    # choice alone and let the floor check below report any real problem.
+    if (ome_default_cxx_probe EQUAL 0 AND ome_default_cxx_version VERSION_LESS 14)
+        find_program(ome_modern_gxx NAMES g++-15 g++-14)
+
+        if (ome_modern_gxx)
+            # Must be a CACHE entry, not a normal variable: project() does not
+            # persist a normal CMAKE_CXX_COMPILER, so the choice would be absent
+            # from CMakeCache.txt and silently re-derived on every reconfigure.
+            # No FORCE -- a -D on the command line populates the cache before
+            # this runs, and the guard above already yields to it.
+            set(CMAKE_CXX_COMPILER "${ome_modern_gxx}" CACHE FILEPATH
+                    "C++ compiler selected by OME (default 'c++' was too old)")
+            message(STATUS
+                    "OME: default 'c++' is GCC ${ome_default_cxx_version}, which cannot "
+                    "build this project; using ${ome_modern_gxx} instead.")
+        endif ()
+    endif ()
+endif ()
+
 project(
         order_matching_engine
         VERSION 0.1.0
         LANGUAGES CXX
 )
+
+# ---------------------------------------------------------------------------
+# Compiler floor
+#
+# The book uses C++23 explicit object parameters ("deducing this", P0847R7),
+# which GCC did not implement until 14. GCC 13 does not merely warn -- it fails
+# to parse the declaration, and every call site then reports a misleading
+# cascade error. Fail here instead, with the actual reason.
+#
+# Reaching this on Linux means the selection block above found no g++-14/15 to
+# substitute, or that this compiler was requested explicitly.
+# ---------------------------------------------------------------------------
+if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 14)
+    message(FATAL_ERROR
+            "GCC ${CMAKE_CXX_COMPILER_VERSION} (${CMAKE_CXX_COMPILER}) is too old: this "
+            "project uses C++23 explicit object parameters ('deducing this'), which "
+            "need GCC 14+. Install a newer compiler (on Ubuntu: sudo apt install "
+            "g++-14) and re-configure with --fresh, or point CXX at one you have.")
+endif ()
 
 option(OME_BUILD_TESTS "Build tests" ON)
 option(OME_ENABLE_WARNINGS "Enable compiler warnings" ON)

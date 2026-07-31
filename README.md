@@ -25,9 +25,23 @@ scope — see [`docs/spec.md`](docs/spec.md) §10.
 
 ## Requirements
 
-- A **C++23** compiler (GCC 13+, Clang 16+, or MSVC 19.3+)
+- A **C++23** compiler with support for explicit object parameters ("deducing
+  this"): **GCC 14+**, **Clang 18+**, or **MSVC 19.32+** (VS 2022 17.2)
 - **CMake ≥ 3.24** and **Ninja**
 - Network access on first configure (GoogleTest is fetched automatically)
+
+On Ubuntu 24.04 the default `c++` is GCC 13, which cannot build this project —
+it predates explicit object parameters. Installing a newer GCC is enough:
+
+```bash
+sudo apt install g++-14
+```
+
+Configuring picks it up automatically: on Linux, if the default `c++` is a GCC
+older than 14, the build selects the newest `g++-N` it finds on `PATH`. This
+keeps IDEs working, since they invoke CMake without a `CXX` environment
+variable and would otherwise get the unusable system default. Setting `CXX` or
+`-DCMAKE_CXX_COMPILER` explicitly always overrides the choice.
 
 ## Build & test
 
