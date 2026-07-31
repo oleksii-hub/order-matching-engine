@@ -13,9 +13,9 @@ TEST(MatchingPriceTimePriority, BestBidMatchesFirst) {
     OrderBook order_book;
     MatchingEngine matching_engine(order_book);
 
-    OrderRequest bid_order_a{OrderId{1}, Side::Buy, 49, Quantity{100}};
-    OrderRequest bid_order_b{OrderId{2}, Side::Buy, 50, Quantity{100}};
-    OrderRequest ask_order{OrderId{3}, Side::Sell, 50, Quantity{100}};
+    OrderRequest bid_order_a{OrderId{1}, Side::Buy, 49, 100};
+    OrderRequest bid_order_b{OrderId{2}, Side::Buy, 50, 100};
+    OrderRequest ask_order{OrderId{3}, Side::Sell, 50, 100};
     const auto trades1 = matching_engine.submit(bid_order_a);
     const auto trades2 = matching_engine.submit(bid_order_b);
     const auto trades3 = matching_engine.submit(ask_order);
@@ -40,9 +40,9 @@ TEST(MatchingPriceTimePriority, BestAskMatchesFirst) {
     OrderBook order_book;
     MatchingEngine matching_engine(order_book);
 
-    OrderRequest ask_order_a{OrderId{1}, Side::Sell, 51, Quantity{100}};
-    OrderRequest ask_order_b{OrderId{2}, Side::Sell, 50, Quantity{100}};
-    OrderRequest bid_order{OrderId{3}, Side::Buy, 51, Quantity{100}};
+    OrderRequest ask_order_a{OrderId{1}, Side::Sell, 51, 100};
+    OrderRequest ask_order_b{OrderId{2}, Side::Sell, 50, 100};
+    OrderRequest bid_order{OrderId{3}, Side::Buy, 51, 100};
     const auto trades1 = matching_engine.submit(ask_order_a);
     const auto trades2 = matching_engine.submit(ask_order_b);
     const auto trades3 = matching_engine.submit(bid_order);
@@ -67,9 +67,9 @@ TEST(MatchingPriceTimePriority, SamePrice_EarlierOrderMatchesFirst) {
     OrderBook order_book;
     MatchingEngine matching_engine(order_book);
 
-    OrderRequest bid_order_a{OrderId{1}, Side::Buy, 50, Quantity{100}};
-    OrderRequest bid_order_b{OrderId{2}, Side::Buy, 50, Quantity{100}};
-    OrderRequest ask_order{OrderId{3}, Side::Sell, 50, Quantity{100}};
+    OrderRequest bid_order_a{OrderId{1}, Side::Buy, 50, 100};
+    OrderRequest bid_order_b{OrderId{2}, Side::Buy, 50, 100};
+    OrderRequest ask_order{OrderId{3}, Side::Sell, 50, 100};
     const auto trades1 = matching_engine.submit(bid_order_a);
     const auto trades2 = matching_engine.submit(bid_order_b);
     const auto trades3 = matching_engine.submit(ask_order);
@@ -94,9 +94,9 @@ TEST(MatchingPriceTimePriority, SamePrice_AfterFirstExhausted_SecondMatches) {
     OrderBook order_book;
     MatchingEngine matching_engine(order_book);
 
-    OrderRequest bid_order_a{OrderId{1}, Side::Buy, 50, Quantity{50}};
-    OrderRequest bid_order_b{OrderId{2}, Side::Buy, 50, Quantity{50}};
-    OrderRequest ask_order{OrderId{3}, Side::Sell, 50, Quantity{100}};
+    OrderRequest bid_order_a{OrderId{1}, Side::Buy, 50, 50};
+    OrderRequest bid_order_b{OrderId{2}, Side::Buy, 50, 50};
+    OrderRequest ask_order{OrderId{3}, Side::Sell, 50, 100};
     const auto trades1 = matching_engine.submit(bid_order_a);
     const auto trades2 = matching_engine.submit(bid_order_b);
     const auto trades3 = matching_engine.submit(ask_order);
@@ -129,9 +129,9 @@ TEST(MatchingPriceTimePriority, PriceTimeP_MultipleLevels_PriceBeatsTime) {
     OrderBook order_book;
     MatchingEngine matching_engine(order_book);
 
-    OrderRequest bid_order_a{OrderId{1}, Side::Buy, 49, Quantity{100}};
-    OrderRequest bid_order_b{OrderId{2}, Side::Buy, 50, Quantity{100}};
-    OrderRequest ask_order{OrderId{3}, Side::Sell, 49, Quantity{100}};
+    OrderRequest bid_order_a{OrderId{1}, Side::Buy, 49, 100};
+    OrderRequest bid_order_b{OrderId{2}, Side::Buy, 50, 100};
+    OrderRequest ask_order{OrderId{3}, Side::Sell, 49, 100};
     const auto trades1 = matching_engine.submit(bid_order_a);
     const auto trades2 = matching_engine.submit(bid_order_b);
     const auto trades3 = matching_engine.submit(ask_order);

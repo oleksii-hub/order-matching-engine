@@ -13,8 +13,8 @@ TEST(MatchingPartialFillTest, PartialFill_IncomingOrderPartiallyFills_RemainderR
     OrderBook order_book;
     MatchingEngine matching_engine(order_book);
 
-    OrderRequest ask_order{OrderId{1}, Side::Sell, 50, Quantity{100}};
-    OrderRequest bid_order{OrderId{2}, Side::Buy, 50, Quantity{60}};
+    OrderRequest ask_order{OrderId{1}, Side::Sell, 50, 100};
+    OrderRequest bid_order{OrderId{2}, Side::Buy, 50, 60};
     const auto trades1 = matching_engine.submit(ask_order);
     const auto trades2 = matching_engine.submit(bid_order);
 
@@ -48,9 +48,9 @@ TEST(MatchingPartialFillTest, PartialFill_IncomingOrderPartiallyFills_RemainderR
 class MatchingRestingOrderPartialFillTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        const OrderRequest ask_order_a{OrderId{1}, Side::Sell, 50, Quantity{100}};
-        const OrderRequest ask_order_b{OrderId{2}, Side::Sell, 50, Quantity{50}};
-        const OrderRequest bid_order{OrderId{3}, Side::Buy, 50, Quantity{60}};
+        const OrderRequest ask_order_a{OrderId{1}, Side::Sell, 50, 100};
+        const OrderRequest ask_order_b{OrderId{2}, Side::Sell, 50, 50};
+        const OrderRequest bid_order{OrderId{3}, Side::Buy, 50, 60};
 
         const auto trades1 = matching_engine.submit(ask_order_a);
         const auto trades2 = matching_engine.submit(ask_order_b);
@@ -100,7 +100,7 @@ TEST_F(MatchingRestingOrderPartialFillTest,
 
 TEST_F(MatchingRestingOrderPartialFillTest,
        PartialFill_RestingOrderPartiallyFills_NextIncomingMatchesFront) {
-    const OrderRequest next_bid_order{OrderId{4}, Side::Buy, 50, Quantity{40}};
+    const OrderRequest next_bid_order{OrderId{4}, Side::Buy, 50, 40};
     const auto trades = matching_engine.submit(next_bid_order);
 
     ASSERT_TRUE(trades.has_value());
@@ -122,9 +122,9 @@ TEST(MatchingPartialFillTest, PartialFill_IncomingPartiallyFillsMultipleLevels_R
     OrderBook order_book;
     MatchingEngine matching_engine(order_book);
 
-    OrderRequest ask_order_a{OrderId{1}, Side::Sell, 50, Quantity{30}};
-    OrderRequest ask_order_b{OrderId{2}, Side::Sell, 51, Quantity{30}};
-    OrderRequest bid_order{OrderId{3}, Side::Buy, 55, Quantity{100}};
+    OrderRequest ask_order_a{OrderId{1}, Side::Sell, 50, 30};
+    OrderRequest ask_order_b{OrderId{2}, Side::Sell, 51, 30};
+    OrderRequest bid_order{OrderId{3}, Side::Buy, 55, 100};
     const auto trades1 = matching_engine.submit(ask_order_a);
     const auto trades2 = matching_engine.submit(ask_order_b);
     const auto trades3 = matching_engine.submit(bid_order);
@@ -168,8 +168,8 @@ TEST(MatchingPartialFillTest, PartialFill_QuantityAccountingIsExact) {
     OrderBook order_book;
     MatchingEngine matching_engine(order_book);
 
-    OrderRequest ask_order{OrderId{1}, Side::Sell, 50, Quantity{73}};
-    OrderRequest bid_order{OrderId{3}, Side::Buy, 50, Quantity{41}};
+    OrderRequest ask_order{OrderId{1}, Side::Sell, 50, 73};
+    OrderRequest bid_order{OrderId{3}, Side::Buy, 50, 41};
     const auto trades1 = matching_engine.submit(ask_order);
     const auto trades2 = matching_engine.submit(bid_order);
 

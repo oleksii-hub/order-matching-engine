@@ -3,7 +3,7 @@
 namespace ome {
 
 std::expected<void, OrderError> OrderValidator::validate(const OrderRequest& order) noexcept {
-    if (order.quantity.is_zero()) {
+    if (order.quantity <= 0) {
         return std::unexpected(OrderError::InvalidQuantity);
     }
 

@@ -9,7 +9,7 @@ namespace {
 using namespace ome;
 
 constexpr OrderRequest valid_request() {
-    return OrderRequest{OrderId{1}, Side::Buy, 100, Quantity{10}};
+    return OrderRequest{OrderId{1}, Side::Buy, 100, 10};
 }
 
 TEST(OrderValidatorTest, ValidBuyOrder_IsAccepted) {
@@ -29,7 +29,7 @@ TEST(OrderValidatorTest, ValidSellOrder_IsAccepted) {
 
 TEST(OrderValidatorTest, ZeroQuantity_IsRejected) {
     OrderRequest request = valid_request();
-    request.quantity = Quantity{0};
+    request.quantity = 0;
 
     const auto result = OrderValidator::validate(request);
 
@@ -77,7 +77,7 @@ TEST(OrderValidatorTest, SmallestPositivePrice_IsAccepted) {
 
 TEST(OrderValidatorTest, SmallestPositiveQuantity_IsAccepted) {
     OrderRequest request = valid_request();
-    request.quantity = Quantity{1};
+    request.quantity = 1;
 
     EXPECT_TRUE(OrderValidator::validate(request).has_value());
 }
@@ -92,7 +92,7 @@ TEST(OrderValidatorTest, LargestPrice_IsAccepted) {
 // Documents the current precedence: when several fields are invalid at once,
 // quantity is reported first. Pinning this keeps the error surface stable.
 TEST(OrderValidatorTest, MultipleViolations_ReportsQuantityFirst) {
-    OrderRequest request{OrderId::invalid(), Side::Buy, -1, Quantity{0}};
+    OrderRequest request{OrderId::invalid(), Side::Buy, -1, 0};
 
     const auto result = OrderValidator::validate(request);
 
@@ -101,7 +101,7 @@ TEST(OrderValidatorTest, MultipleViolations_ReportsQuantityFirst) {
 }
 
 TEST(OrderValidatorTest, PriceAndIdInvalid_ReportsPriceFirst) {
-    OrderRequest request{OrderId::invalid(), Side::Buy, -1, Quantity{10}};
+    OrderRequest request{OrderId::invalid(), Side::Buy, -1, 10};
 
     const auto result = OrderValidator::validate(request);
 

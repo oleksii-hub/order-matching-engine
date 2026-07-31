@@ -18,12 +18,12 @@ protected:
 };
 
 TEST_F(MatchingSequential, BuildBookThenMatch) {
-    OrderRequest bid_order1{OrderId{1}, Side::Buy, 48, Quantity{100}};
-    OrderRequest bid_order2{OrderId{2}, Side::Buy, 49, Quantity{100}};
-    OrderRequest bid_order3{OrderId{3}, Side::Buy, 50, Quantity{100}};
+    OrderRequest bid_order1{OrderId{1}, Side::Buy, 48, 100};
+    OrderRequest bid_order2{OrderId{2}, Side::Buy, 49, 100};
+    OrderRequest bid_order3{OrderId{3}, Side::Buy, 50, 100};
 
-    OrderRequest ask_order1{OrderId{4}, Side::Sell, 52, Quantity{100}};
-    OrderRequest ask_order2{OrderId{5}, Side::Sell, 51, Quantity{100}};
+    OrderRequest ask_order1{OrderId{4}, Side::Sell, 52, 100};
+    OrderRequest ask_order2{OrderId{5}, Side::Sell, 51, 100};
 
     const auto trades1 = matching_engine.submit(bid_order1);
     const auto trades2 = matching_engine.submit(bid_order2);
@@ -43,7 +43,7 @@ TEST_F(MatchingSequential, BuildBookThenMatch) {
     ASSERT_TRUE(trades5->empty());
 
     const auto additional_trade =
-        matching_engine.submit(OrderRequest{OrderId{6}, Side::Sell, 50, Quantity{100}});
+        matching_engine.submit(OrderRequest{OrderId{6}, Side::Sell, 50, 100});
 
     ASSERT_TRUE(additional_trade.has_value());
     ASSERT_EQ(additional_trade->size(), 1);
@@ -55,11 +55,11 @@ TEST_F(MatchingSequential, BuildBookThenMatch) {
 
 TEST_F(MatchingSequential, Sequential_IncomingOrderSweepsThroughLevels) {
     const auto resting_ask1 =
-        matching_engine.submit(OrderRequest{OrderId{1}, Side::Sell, 50, Quantity{50}});
+        matching_engine.submit(OrderRequest{OrderId{1}, Side::Sell, 50, 50});
     const auto resting_ask2 =
-        matching_engine.submit(OrderRequest{OrderId{2}, Side::Sell, 51, Quantity{50}});
+        matching_engine.submit(OrderRequest{OrderId{2}, Side::Sell, 51, 50});
     const auto resting_ask3 =
-        matching_engine.submit(OrderRequest{OrderId{3}, Side::Sell, 52, Quantity{50}});
+        matching_engine.submit(OrderRequest{OrderId{3}, Side::Sell, 52, 50});
 
     ASSERT_TRUE(resting_ask1.has_value());
     ASSERT_TRUE(resting_ask1->empty());
@@ -69,7 +69,7 @@ TEST_F(MatchingSequential, Sequential_IncomingOrderSweepsThroughLevels) {
     ASSERT_TRUE(resting_ask3->empty());
 
     const auto trades =
-        matching_engine.submit(OrderRequest{OrderId{4}, Side::Buy, 55, Quantity{200}});
+        matching_engine.submit(OrderRequest{OrderId{4}, Side::Buy, 55, 200});
 
     ASSERT_TRUE(trades.has_value());
     ASSERT_EQ(trades->size(), 3);
@@ -95,9 +95,9 @@ TEST_F(MatchingSequential, Sequential_IncomingOrderSweepsThroughLevels) {
 
 TEST_F(MatchingSequential, Sequential_InterleavedBuysAndSells) {
     const auto resting_bid =
-        matching_engine.submit(OrderRequest{OrderId{1}, Side::Buy, 50, Quantity{100}});
+        matching_engine.submit(OrderRequest{OrderId{1}, Side::Buy, 50, 100});
     const auto resting_ask =
-        matching_engine.submit(OrderRequest{OrderId{2}, Side::Sell, 51, Quantity{100}});
+        matching_engine.submit(OrderRequest{OrderId{2}, Side::Sell, 51, 100});
 
     ASSERT_TRUE(resting_bid.has_value());
     ASSERT_TRUE(resting_bid->empty());
@@ -105,7 +105,7 @@ TEST_F(MatchingSequential, Sequential_InterleavedBuysAndSells) {
     ASSERT_TRUE(resting_ask->empty());
 
     const auto trades =
-        matching_engine.submit(OrderRequest{OrderId{3}, Side::Buy, 51, Quantity{100}});
+        matching_engine.submit(OrderRequest{OrderId{3}, Side::Buy, 51, 100});
 
     ASSERT_TRUE(trades.has_value());
     ASSERT_EQ(trades->size(), 1);
@@ -126,13 +126,13 @@ TEST_F(MatchingSequential, Sequential_InterleavedBuysAndSells) {
 TEST_F(MatchingSequential, Sequential_ManyOrdersSameLevel_DrainedSequentially) {
     for (std::uint64_t id = 1; id <= 5; ++id) {
         const auto trades =
-            matching_engine.submit(OrderRequest{OrderId{id}, Side::Sell, 50, Quantity{20}});
+            matching_engine.submit(OrderRequest{OrderId{id}, Side::Sell, 50, 20});
         ASSERT_TRUE(trades.has_value());
         ASSERT_TRUE(trades->empty());
     }
 
     const auto trades =
-        matching_engine.submit(OrderRequest{OrderId{6}, Side::Buy, 50, Quantity{100}});
+        matching_engine.submit(OrderRequest{OrderId{6}, Side::Buy, 50, 100});
 
     ASSERT_TRUE(trades.has_value());
     ASSERT_EQ(trades->size(), 5);
@@ -150,13 +150,13 @@ TEST_F(MatchingSequential, Sequential_ManyOrdersSameLevel_DrainedSequentially) {
 
 TEST_F(MatchingSequential, Sequential_BookDepthAfterMixedActivity) {
     const auto bid_at_50 =
-        matching_engine.submit(OrderRequest{OrderId{1}, Side::Buy, 50, Quantity{100}});
+        matching_engine.submit(OrderRequest{OrderId{1}, Side::Buy, 50, 100});
     const auto bid_at_49 =
-        matching_engine.submit(OrderRequest{OrderId{2}, Side::Buy, 49, Quantity{100}});
+        matching_engine.submit(OrderRequest{OrderId{2}, Side::Buy, 49, 100});
     const auto ask_at_52 =
-        matching_engine.submit(OrderRequest{OrderId{3}, Side::Sell, 52, Quantity{100}});
+        matching_engine.submit(OrderRequest{OrderId{3}, Side::Sell, 52, 100});
     const auto ask_at_51 =
-        matching_engine.submit(OrderRequest{OrderId{4}, Side::Sell, 51, Quantity{50}});
+        matching_engine.submit(OrderRequest{OrderId{4}, Side::Sell, 51, 50});
 
     ASSERT_TRUE(bid_at_50.has_value());
     ASSERT_TRUE(bid_at_50->empty());
@@ -184,7 +184,7 @@ TEST_F(MatchingSequential, Sequential_BookDepthAfterMixedActivity) {
     EXPECT_EQ(asks_at_52_before.front().remaining_quantity(), Quantity{100});
 
     const auto trades =
-        matching_engine.submit(OrderRequest{OrderId{5}, Side::Buy, 52, Quantity{150}});
+        matching_engine.submit(OrderRequest{OrderId{5}, Side::Buy, 52, 150});
 
     ASSERT_TRUE(trades.has_value());
     ASSERT_EQ(trades->size(), 2);

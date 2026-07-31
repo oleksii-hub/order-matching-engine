@@ -37,7 +37,7 @@ public:
     friend constexpr auto operator<=>(const Quantity&, const Quantity&) = default;
 
     constexpr Quantity& operator +=(const Quantity& other) noexcept {
-        OME_ASSERT(value_ > std::numeric_limits<value_type>::max() - other.value_);
+        OME_ASSERT(value_ <= std::numeric_limits<value_type>::max() - other.value_);
 
         value_ += other.value_;
         return *this;

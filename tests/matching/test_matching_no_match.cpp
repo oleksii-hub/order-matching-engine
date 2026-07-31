@@ -14,7 +14,7 @@ TEST(MatchingNoMatchTest, NoMatch_BuyOrderEmptyBook_RestsInBook) {
     MatchingEngine matching_engine(order_book);
 
     OrderRequest buy_order{
-        .id = OrderId{1}, .side = Side::Buy, .price = 50, .quantity = Quantity{100}};
+        .id = OrderId{1}, .side = Side::Buy, .price = 50, .quantity = 100};
     const auto trades = matching_engine.submit(buy_order);
 
     ASSERT_TRUE(trades.has_value());
@@ -29,7 +29,7 @@ TEST(MatchingNoMatchTest, NoMatch_SellOrderEmptyBook_RestsInBook) {
     MatchingEngine matching_engine(order_book);
 
     OrderRequest sell_order{
-        .id = OrderId{1}, .side = Side::Sell, .price = 50, .quantity = Quantity{100}};
+        .id = OrderId{1}, .side = Side::Sell, .price = 50, .quantity = 100};
     const auto trades = matching_engine.submit(sell_order);
 
     ASSERT_TRUE(trades.has_value());
@@ -44,9 +44,9 @@ TEST(MatchingNoMatchTest, NoMatch_BidBelowAsk_BothRest) {
     MatchingEngine matching_engine(order_book);
 
     OrderRequest ask_order{
-        .id = OrderId{1}, .side = Side::Sell, .price = 51, .quantity = Quantity{1}};
+        .id = OrderId{1}, .side = Side::Sell, .price = 51, .quantity = 1};
     OrderRequest bid_order{
-        .id = OrderId{2}, .side = Side::Buy, .price = 50, .quantity = Quantity{1}};
+        .id = OrderId{2}, .side = Side::Buy, .price = 50, .quantity = 1};
     const auto trades1 = matching_engine.submit(ask_order);
     const auto trades2 = matching_engine.submit(bid_order);
 
@@ -69,9 +69,9 @@ TEST(MatchingNoMatchTest, NoMatch_BidEqualsAsk_DoesMatch) {
     MatchingEngine matching_engine(order_book);
 
     OrderRequest ask_order{
-        .id = OrderId{1}, .side = Side::Sell, .price = 50, .quantity = Quantity{1}};
+        .id = OrderId{1}, .side = Side::Sell, .price = 50, .quantity = 1};
     OrderRequest bid_order{
-        .id = OrderId{2}, .side = Side::Buy, .price = 50, .quantity = Quantity{1}};
+        .id = OrderId{2}, .side = Side::Buy, .price = 50, .quantity = 1};
     const auto trades1 = matching_engine.submit(ask_order);
     const auto trades2 = matching_engine.submit(bid_order);
 
@@ -87,13 +87,13 @@ TEST(MatchingNoMatchTest, NoMatch_MultipleBidsMultipleAsks_NoCross) {
     MatchingEngine matching_engine(order_book);
 
     OrderRequest bid_order1{
-        .id = OrderId{1}, .side = Side::Buy, .price = 48, .quantity = Quantity{1}};
+        .id = OrderId{1}, .side = Side::Buy, .price = 48, .quantity = 1};
     OrderRequest bid_order2{
-        .id = OrderId{2}, .side = Side::Buy, .price = 49, .quantity = Quantity{1}};
+        .id = OrderId{2}, .side = Side::Buy, .price = 49, .quantity = 1};
     OrderRequest ask_order1{
-        .id = OrderId{3}, .side = Side::Sell, .price = 51, .quantity = Quantity{1}};
+        .id = OrderId{3}, .side = Side::Sell, .price = 51, .quantity = 1};
     OrderRequest ask_order2{
-        .id = OrderId{4}, .side = Side::Sell, .price = 52, .quantity = Quantity{1}};
+        .id = OrderId{4}, .side = Side::Sell, .price = 52, .quantity = 1};
 
     const auto trades1 = matching_engine.submit(bid_order1);
     const auto trades2 = matching_engine.submit(bid_order2);

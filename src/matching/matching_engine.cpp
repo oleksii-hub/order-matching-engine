@@ -19,7 +19,7 @@ std::expected<std::vector<Trade>, OrderError> MatchingEngine::submit(const Order
         return std::unexpected(OrderError::DuplicateId);
     }
 
-    Order internal_order{order.id, order.side, Price{order.price}, order.quantity};
+    Order internal_order{order.id, order.side, Price{order.price}, Quantity{order.quantity}};
     std::vector<Trade> trades;
     match(internal_order, trades);
 

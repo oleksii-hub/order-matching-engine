@@ -13,8 +13,8 @@ TEST(MatchingFullFillTest, FullFill_ExactMatch_SingleTrade) {
     OrderBook order_book;
     MatchingEngine matching_engine(order_book);
 
-    OrderRequest bid_order{OrderId{1}, Side::Buy, 50, Quantity{1}};
-    OrderRequest ask_order{OrderId{2}, Side::Sell, 50, Quantity{1}};
+    OrderRequest bid_order{OrderId{1}, Side::Buy, 50, 1};
+    OrderRequest ask_order{OrderId{2}, Side::Sell, 50, 1};
     const auto trades1 = matching_engine.submit(bid_order);
     const auto trades2 = matching_engine.submit(ask_order);
 
@@ -43,8 +43,8 @@ TEST(MatchingFullFillTest, FullFill_TakerBuysAtBetterPrice) {
     OrderBook order_book;
     MatchingEngine matching_engine(order_book);
 
-    OrderRequest ask_order{OrderId{1}, Side::Sell, 49, Quantity{100}};
-    OrderRequest bid_order{OrderId{2}, Side::Buy, 51, Quantity{100}};
+    OrderRequest ask_order{OrderId{1}, Side::Sell, 49, 100};
+    OrderRequest bid_order{OrderId{2}, Side::Buy, 51, 100};
     const auto trades1 = matching_engine.submit(ask_order);
     const auto trades2 = matching_engine.submit(bid_order);
 
@@ -73,8 +73,8 @@ TEST(MatchingFullFillTest, FullFill_TakerSellsAtBetterPrice) {
     OrderBook order_book;
     MatchingEngine matching_engine(order_book);
 
-    OrderRequest bid_order{OrderId{1}, Side::Buy, 51, Quantity{100}};
-    OrderRequest ask_order{OrderId{2}, Side::Sell, 49, Quantity{100}};
+    OrderRequest bid_order{OrderId{1}, Side::Buy, 51, 100};
+    OrderRequest ask_order{OrderId{2}, Side::Sell, 49, 100};
     const auto trades1 = matching_engine.submit(bid_order);
     const auto trades2 = matching_engine.submit(ask_order);
 
@@ -103,9 +103,9 @@ TEST(MatchingFullFillTest, FullFill_IncomingAgainstMultipleOrdersSameLevel) {
     OrderBook order_book;
     MatchingEngine matching_engine(order_book);
 
-    OrderRequest ask_order_a{OrderId{1}, Side::Sell, 50, Quantity{40}};
-    OrderRequest ask_order_b{OrderId{2}, Side::Sell, 50, Quantity{60}};
-    OrderRequest bid_order{OrderId{3}, Side::Buy, 50, Quantity{100}};
+    OrderRequest ask_order_a{OrderId{1}, Side::Sell, 50, 40};
+    OrderRequest ask_order_b{OrderId{2}, Side::Sell, 50, 60};
+    OrderRequest bid_order{OrderId{3}, Side::Buy, 50, 100};
     const auto trades1 = matching_engine.submit(ask_order_a);
     const auto trades2 = matching_engine.submit(ask_order_b);
     const auto trades3 = matching_engine.submit(bid_order);
@@ -142,9 +142,9 @@ TEST(MatchingFullFillTest, FullFill_IncomingAgainstMultiplePriceLevels) {
     OrderBook order_book;
     MatchingEngine matching_engine(order_book);
 
-    OrderRequest ask_order_a{OrderId{1}, Side::Sell, 50, Quantity{50}};
-    OrderRequest ask_order_b{OrderId{2}, Side::Sell, 51, Quantity{50}};
-    OrderRequest bid_order{OrderId{3}, Side::Buy, 52, Quantity{100}};
+    OrderRequest ask_order_a{OrderId{1}, Side::Sell, 50, 50};
+    OrderRequest ask_order_b{OrderId{2}, Side::Sell, 51, 50};
+    OrderRequest bid_order{OrderId{3}, Side::Buy, 52, 100};
     const auto trades1 = matching_engine.submit(ask_order_a);
     const auto trades2 = matching_engine.submit(ask_order_b);
     const auto trades3 = matching_engine.submit(bid_order);

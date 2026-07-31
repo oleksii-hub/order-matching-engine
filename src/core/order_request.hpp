@@ -12,7 +12,7 @@ struct OrderRequest {
     OrderId id;
     Side side;
     std::int64_t price;
-    Quantity quantity;
+    std::int64_t quantity;
 };
 
 } // namespace ome
