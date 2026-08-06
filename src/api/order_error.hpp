@@ -6,7 +6,6 @@ namespace ome {
 enum class OrderError {
     InvalidQuantity,
     InvalidPrice,
-    InvalidId,
     DuplicateId,
     UnknownOrder
 };

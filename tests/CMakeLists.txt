@@ -10,25 +10,37 @@ set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 
 FetchContent_MakeAvailable(googletest)
 
-# Test layout mirrors src/: tests/<component>/test_<subject>.cpp
+# core/       value types
+# book/       OrderBook and PriceLevel, without the matcher (spec 9.5)
+# validation/ boundary input validation
+# matching/   one file per matching behaviour
+# properties/ what must hold for *every* input, not one chosen one
+# build/      the build configuration the suite itself depends on
 add_executable(ome_tests
         core/test_quantity.cpp
         core/test_price.cpp
         core/test_order.cpp
         core/test_identifier.cpp
+
         book/test_price_level.cpp
         book/test_order_book.cpp
+
         validation/test_order_validator.cpp
-        matching/test_matching_rejection.cpp
-        matching/test_matching_no_match.cpp
-        matching/test_matching_full_fill.cpp
-        matching/test_matching_partial_fill.cpp
-        matching/test_matching_price_time_priority.cpp
-        matching/test_matching_sequential.cpp
-        matching/test_matching_cancel.cpp
-        matching/test_trade_events.cpp
-        matching/test_invariants.cpp
-        boundary/test_order_request_contract.cpp
+
+        matching/test_no_match.cpp
+        matching/test_full_fill.cpp
+        matching/test_partial_fill.cpp
+        matching/test_price_time_priority.cpp
+        matching/test_sweep.cpp
+        matching/test_cancel.cpp
+        matching/test_rejection.cpp
+        matching/test_trades.cpp
+
+        properties/test_invariants.cpp
+        properties/test_differential.cpp
+        properties/test_determinism.cpp
+
+        build/test_assertion_mode.cpp
 )
 
 # tests/support/ holds test-only helpers, included as <support/...>.

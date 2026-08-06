@@ -3,6 +3,7 @@
 #include <list>
 
 #include "core/order.hpp"
+#include "diagnostics/assert.hpp"
 
 #include <vector>
 

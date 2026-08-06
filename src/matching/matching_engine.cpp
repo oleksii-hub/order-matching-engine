@@ -1,63 +1,67 @@
 #include "matching/matching_engine.hpp"
 
+#include <algorithm>
+
+#include "api/order_request.hpp"
 #include "book/order_book.hpp"
 #include "core/order.hpp"
-#include "core/order_request.hpp"
 #include "core/trade.hpp"
 #include "core/trade_id.hpp"
+#include "diagnostics/assert.hpp"
 #include "validation/order_validator.hpp"
 
 namespace ome {
 
 std::expected<std::vector<Trade>, OrderError> MatchingEngine::submit(const OrderRequest& order) {
-    const auto validate_result = OrderValidator::validate(order);
+    const auto validate_result = validate(order);
     if (!validate_result) {
         return std::unexpected(validate_result.error());
     }
 
-    if (order_book_.contains(order.id)) {
+    const OrderId id{order.id};
+    if (order_book_.contains(id)) {
         return std::unexpected(OrderError::DuplicateId);
     }
 
-    Order internal_order{order.id, order.side, Price{order.price}, Quantity{order.quantity}};
+    Order internal_order{id, order.side, Price{order.price}, Quantity{order.quantity}};
     std::vector<Trade> trades;
     match(internal_order, trades);
 
     return trades;
 }
-std::expected<void, OrderError> MatchingEngine::cancel(OrderId order_id) {
-    return order_book_.cancel(order_id);
+
+std::expected<Quantity, OrderError> MatchingEngine::cancel(OrderId order_id) {
+    if (const auto removeResult = order_book_.remove(order_id); removeResult.has_value()) {
+        return removeResult.value();
+    }
+
+    return std::unexpected(OrderError::UnknownOrder);
 }
 
 void MatchingEngine::match(Order& order, std::vector<Trade>& trades) {
-    const Side opposite_side = (order.side() == Side::Sell) ? Side::Buy : Side::Sell;
+    const Side opposite_side = opposite(order.side());
     const auto price = order.price();
 
     while (!order.is_filled()) {
-        const auto resting = order_book_.front(opposite_side);
-        if (!resting)
-            break;
-
-        const bool is_match = (order.side() == Side::Buy && price >= resting->price()) ||
-                              (order.side() == Side::Sell && price <= resting->price());
-
-        if (!is_match)
+        const auto resting = order_book_.best_order(opposite_side);
+        if (!resting || !crosses(order.side(), price, resting->price))
             break;
 
         const Quantity quantity =
-            std::min(resting->remaining_quantity(), order.remaining_quantity());
+            std::min(resting->remaining_quantity, order.remaining_quantity());
         OME_ASSERT_MSG(!quantity.is_zero(), "zero quantity can cause infinite loop");
 
         Trade trade{.trade_id = TradeId{next_trade_++},
-                    .maker_order_id = resting->order_id(),
+                    .maker_order_id = resting->id,
                     .taker_order_id = order.order_id(),
-                    .price = resting->price(),
+                    .aggressor_side = order.side(),
+                    .price = resting->price,
                     .quantity = quantity};
 
         trades.push_back(trade);
 
         order.reduce_quantity(quantity);
-        order_book_.fill_front(opposite_side, quantity);
+        order_book_.reduce_front(opposite_side, quantity);
     }
 
     if (!order.is_filled())

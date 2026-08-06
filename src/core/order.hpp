@@ -5,7 +5,7 @@
 #include "core/price.hpp"
 #include "core/quantity.hpp"
 #include "core/side.hpp"
-#include "utils/assert.hpp"
+#include "diagnostics/assert.hpp"
 
 namespace ome {
 
@@ -16,7 +16,6 @@ public:
     {}
 
     void reduce_quantity(const Quantity quantity) noexcept {
-        OME_ASSERT_MSG(quantity >= Quantity::zero(), "Quantity to reduce must be positive");
         OME_ASSERT_MSG(remaining_quantity_ >= quantity, "Remaining should be greater or equal to quantity");
 
         remaining_quantity_ -= quantity;

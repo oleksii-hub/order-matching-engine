@@ -14,7 +14,8 @@
       "cacheVariables": {
         "OME_BUILD_TESTS": "ON",
         "OME_ENABLE_WARNINGS": "ON",
-        "OME_ENABLE_SANITIZERS": "OFF"
+        "OME_ENABLE_SANITIZERS": "OFF",
+        "OME_FORCE_ASSERTS": "ON"
       }
     },
     {
@@ -41,6 +42,15 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
+    },
+    {
+      "name": "release-noassert",
+      "displayName": "Release, assertions compiled out",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "OME_FORCE_ASSERTS": "OFF"
+      }
     }
   ],
   "buildPresets": [
@@ -55,6 +65,10 @@
     {
       "name": "release",
       "configurePreset": "release"
+    },
+    {
+      "name": "release-noassert",
+      "configurePreset": "release-noassert"
     }
   ],
   "testPresets": [
@@ -78,6 +92,11 @@
     {
       "name": "release",
       "configurePreset": "release",
+      "inherits": "base"
+    },
+    {
+      "name": "release-noassert",
+      "configurePreset": "release-noassert",
       "inherits": "base"
     }
   ]

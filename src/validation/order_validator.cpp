@@ -2,17 +2,13 @@
 
 namespace ome {
 
-std::expected<void, OrderError> OrderValidator::validate(const OrderRequest& order) noexcept {
+std::expected<void, OrderError> validate(const OrderRequest& order) noexcept {
     if (order.quantity <= 0) {
         return std::unexpected(OrderError::InvalidQuantity);
     }
 
     if (order.price <= 0) {
         return std::unexpected(OrderError::InvalidPrice);
-    }
-
-    if (!order.id.is_valid()) {
-        return std::unexpected(OrderError::InvalidId);
     }
 
     return {};

@@ -12,6 +12,7 @@ struct Trade {
     TradeId trade_id;
     OrderId maker_order_id;
     OrderId taker_order_id;
+    Side aggressor_side;
     Price price;
     Quantity quantity;
 };

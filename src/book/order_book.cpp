@@ -1,10 +1,12 @@
 #include "book/order_book.hpp"
 
+#include <ranges>
 #include "core/order.hpp"
 
 namespace ome {
 
 void OrderBook::add(const Order& order) {
+    OME_ASSERT_MSG(!order.is_filled(), "a fully filled order must never rest");
     OME_ASSERT(!live_orders_.contains(order.order_id()));
 
     PriceLevel::iterator it;
@@ -20,40 +22,51 @@ void OrderBook::add(const Order& order) {
         .it = it
     };
 
-    live_orders_.try_emplace(order.order_id(), location);
+    const auto [_, inserted] =
+        live_orders_.try_emplace(order.order_id(), location);
+    OME_ASSERT_MSG(inserted, "add() called with an id already in the book");
 }
 
-std::expected<void, OrderError> OrderBook::cancel(OrderId order_id) {
-    auto price_level = [](auto& levels, Price price) -> PriceLevel* {
-        if (auto it = levels.find(price); it != levels.end()) {
-            return &it->second;
-        }
+std::optional<Quantity> OrderBook::remove(OrderId order_id) {
+    auto erase_from = [](auto& levels, Price price, PriceLevel::iterator order_it) {
+        const auto level_it = levels.find(price);
+        OME_ASSERT(level_it != levels.end());
+        level_it->second.erase(order_it);
 
-        return nullptr;
+        if (level_it->second.empty()) {
+            levels.erase(level_it);
+        }
     };
 
     const auto it = live_orders_.find(order_id);
     if (it == live_orders_.end()) {
-        return std::unexpected(OrderError::UnknownOrder);
+        return std::nullopt;
     }
 
     const auto [side, price, order_it] = it->second;
-    auto* level = side == Side::Buy ? price_level(bids_, price) : price_level(asks_, price);
-    OME_ASSERT(level != nullptr);
-
-    level->erase(order_it);
+    const auto quantity = order_it->remaining_quantity();
     live_orders_.erase(it);
-    if (!level->empty()) {
-        return {};
-    }
 
     if (side == Side::Buy) {
-        bids_.erase(price);
+        erase_from(bids_, price, order_it);
     } else {
-        asks_.erase(price);
+        erase_from(asks_, price, order_it);
     }
 
-    return {};
+    return quantity;
+}
+
+Quantity OrderBook::reduce_front(Side side, Quantity quantity) {
+    auto* price_level = front_price_level(side);
+    OME_ASSERT(price_level != nullptr);
+    price_level->front().reduce_quantity(quantity);
+    const auto remaining_quantity = price_level->front().remaining_quantity();
+
+    if (remaining_quantity.is_zero()) {
+        pop_front(side);
+    }
+
+    return remaining_quantity;
 }
 
 std::optional<Price> OrderBook::best_ask_price() const noexcept {
@@ -72,12 +85,34 @@ std::optional<Price> OrderBook::best_bid_price() const noexcept {
     return bids_.begin()->first;
 }
 
-const Order* OrderBook::front(Side side) const noexcept {
-    if (auto* price_level = front_price_level(side)) {
-        return &price_level->front();
+std::vector<Price> OrderBook::level_prices(Side side) const {
+    std::vector<Price> prices;
+
+    if (side == Side::Buy) {
+        for (const auto price : bids_ | std::views::keys) {
+            prices.push_back(price);
+        }
+    } else {
+        for (const auto price : asks_ | std::views::keys) {
+            prices.push_back(price);
+        }
     }
 
-    return nullptr;
+    return prices;
+}
+
+std::optional<RestingOrder> OrderBook::best_order(Side side) const noexcept {
+    if (auto* price_level = front_price_level(side)) {
+        const auto& order = price_level->front();
+
+        return RestingOrder{
+            .id = order.order_id(),
+            .price = order.price(),
+            .remaining_quantity = order.remaining_quantity()
+        };
+    }
+
+    return std::nullopt;
 }
 
 std::vector<Order> OrderBook::orders_at(Side side, Price price) const {
@@ -92,18 +127,6 @@ std::vector<Order> OrderBook::orders_at(Side side, Price price) const {
     }
 
     return {};
-}
-
-void OrderBook::fill_front(Side side, Quantity quantity) noexcept {
-    PriceLevel* price_level = front_price_level(side);
-    OME_ASSERT(price_level != nullptr);
-
-    auto& front_order = price_level->front();
-    front_order.reduce_quantity(quantity);
-
-    if (front_order.is_filled()) {
-        pop_front(side);
-    }
 }
 
 void OrderBook::pop_front(Side side) noexcept {

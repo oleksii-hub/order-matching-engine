@@ -5,9 +5,22 @@
 #include <cstdlib>
 
 // ---- One switch controls the whole mechanism -------------------------------
-// On in debug builds; compiled out when NDEBUG is defined (release),
-// unless you force it off explicitly with -DOME_DISABLE_ASSERTS.
-#if defined(OME_DISABLE_ASSERTS) || defined(NDEBUG)
+//
+// Precedence, strongest first:
+//   OME_DISABLE_ASSERTS  -- explicitly off, whatever else is set
+//   OME_FORCE_ASSERTS    -- explicitly on, even where NDEBUG is defined
+//   NDEBUG               -- off by default in an optimised build
+//   (otherwise)          -- on
+//
+#if defined(OME_DISABLE_ASSERTS) && defined(OME_FORCE_ASSERTS)
+  #error "OME_DISABLE_ASSERTS and OME_FORCE_ASSERTS are mutually exclusive"
+#endif
+
+#if defined(OME_DISABLE_ASSERTS)
+  #define OME_ASSERTS_ENABLED 0
+#elif defined(OME_FORCE_ASSERTS)
+  #define OME_ASSERTS_ENABLED 1
+#elif defined(NDEBUG)
   #define OME_ASSERTS_ENABLED 0
 #else
   #define OME_ASSERTS_ENABLED 1

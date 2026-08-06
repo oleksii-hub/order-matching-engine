@@ -63,17 +63,30 @@ ctest --preset asan
 
 A `release` preset is also available. Build output goes to `build/<preset>/`.
 
+### Assertions
+
+Internal invariants are guarded by `OME_ASSERT`, which is **on in every preset**,
+Release included. That is deliberate: `NDEBUG` is the wrong switch for a build
+that runs the test suite, because with assertions compiled out every invariant
+guard and every death test silently disappears while the suite still reports
+green. `OME_FORCE_ASSERTS` (default `ON`) overrides `NDEBUG`.
+
+The `release-noassert` preset turns it off.
+
 ## Layout
 
 ```
 src/
-  core/       value types & DTOs (Order, Trade, Price, Quantity, Side, ids) — header-only
-  book/       OrderBook, PriceLevel — the book's state
-  matching/   MatchingEngine — the matching logic
-  utils/      assert macro, strong-id template, sequence number
-tests/        GoogleTest suites, one file per behavior domain
-docs/spec.md  the v1 product specification (source of truth)
+  core/        value types (Order, Trade, Price, Quantity, Side, ids) — header-only
+  request/     boundary types crossing the API (OrderRequest, OrderError)
+  book/        OrderBook, PriceLevel — the book's state
+  matching/    MatchingEngine — the matching logic
+  validation/  boundary input validation
+  utils/       assert macro, strong-id template
+tests/         GoogleTest suites, one file per behavior domain
+docs/spec.md   the v1 product specification (source of truth)
 ```
 
 Everything lives in the `ome` namespace. Dependency direction is
-`matching → book → core`, with `utils` available to all.
+`matching → book → core`, with `validation → request → core`; nothing depends on
+`matching`, and `utils` is available to all.

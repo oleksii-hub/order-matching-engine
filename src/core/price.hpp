@@ -1,7 +1,9 @@
 #ifndef ORDER_MATCHING_ENGINE_PRICE_HPP
 #define ORDER_MATCHING_ENGINE_PRICE_HPP
-#include <cstdint>
+
 #include <compare>
+#include <cstdint>
+#include <type_traits>
 
 namespace ome {
 
@@ -20,6 +22,12 @@ public:
 private:
     std::int64_t ticks_;
 };
+
+static_assert(!std::is_floating_point_v<decltype(std::declval<Price>().ticks())>);
+static_assert(std::is_trivially_copyable_v<Price>);
+static_assert(sizeof(Price) == sizeof(std::int64_t));
+static_assert(!std::is_convertible_v<std::int64_t, Price>,
+              "a raw integer must not silently become a Price");
 
 } // namespace ome
 

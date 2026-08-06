@@ -3,7 +3,8 @@
 #include <cstdint>
 #include <compare>
 #include <limits>
-#include "utils/assert.hpp"
+#include <type_traits>
+#include "diagnostics/assert.hpp"
 
 namespace ome {
 
@@ -64,6 +65,13 @@ private:
 
     value_type value_{0};
 };
+
+static_assert(!std::is_floating_point_v<Quantity::value_type>);
+static_assert(std::is_integral_v<Quantity::value_type>);
+static_assert(std::is_trivially_copyable_v<Quantity>);
+static_assert(sizeof(Quantity) == sizeof(std::int64_t));
+static_assert(!std::is_convertible_v<std::int64_t, Quantity>,
+              "a raw integer must not silently become a Quantity");
 
 } // namespace ome
 

@@ -78,6 +78,13 @@ option(OME_ENABLE_WARNINGS "Enable compiler warnings" ON)
 option(OME_ENABLE_SANITIZERS "Enable sanitizers in supported builds" OFF)
 
 # ---------------------------------------------------------------------------
+# Assertions
+#
+# Defaults ON, including in Release
+# ---------------------------------------------------------------------------
+option(OME_FORCE_ASSERTS "Keep OME_ASSERT live even where NDEBUG is defined" ON)
+
+# ---------------------------------------------------------------------------
 # Sanitizers
 #
 # Deliberately applied at *directory* scope rather than per-target, so every
@@ -176,6 +183,7 @@ add_library(ome_core
         src/matching/matching_engine.cpp
         src/book/price_level.cpp
         src/validation/order_validator.cpp
+        src/core/resting_order.hpp
 )
 
 add_library(ome::core ALIAS ome_core)
@@ -189,6 +197,18 @@ target_include_directories(ome_core
         PUBLIC
         ${PROJECT_SOURCE_DIR}/src
 )
+
+# PUBLIC, not PRIVATE: ome_core's own translation units and every consumer that
+# includes its headers must agree on OME_ASSERTS_ENABLED. Setting this on the
+# test target alone would leave order_book.cpp compiled one way and the inline
+# members of Order and Quantity compiled the other -- an ODR violation, and one
+# that shows up as invariants that mysteriously do not fire.
+if (OME_FORCE_ASSERTS)
+    target_compile_definitions(ome_core PUBLIC OME_FORCE_ASSERTS)
+    message(STATUS "OME: assertions forced on (OME_ASSERT is live in every configuration).")
+else ()
+    message(STATUS "OME: assertions follow NDEBUG; an optimised build compiles them out.")
+endif ()
 
 target_link_libraries(ome_core
         PRIVATE
