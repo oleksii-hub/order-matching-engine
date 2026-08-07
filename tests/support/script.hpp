@@ -65,17 +65,22 @@ inline std::vector<Operation> mixed_script() {
         cancel_op(14),
         submit_op(16, Side::Buy, 100, 500),
         submit_op(17, Side::Sell, 30, 500),
+        submit_op(16, Side::Buy, 50, 0),
         submit_op(18, Side::Buy, 50, MaxQuantity + 1),
         submit_op(19, Side::Buy, MaxPrice + 1, 10),
     };
 }
 
-// Most submissions carry a fresh id, so the book keeps filling up however long
-// the script runs. An id is spent permanently, so a pool of recycled ones would
-// degenerate: once exhausted, every remaining submit is a duplicate rejection
-// and the script stops exercising matching. Duplicates, cancels of dead ids and
-// malformed fields are mixed in deliberately, at rates that leave the matcher
-// the majority of the work.
+// Most submissions carry a fresh id: an id is spent permanently, so a pool of
+// recycled ones would degenerate into nothing but duplicate rejections.
+// Duplicates, cancels of dead ids and malformed fields are mixed in at rates
+// that leave the matcher the majority of the work.
+//
+// Reproducibility caveat: mt19937 is bit-portable, but what
+// uniform_int_distribution makes of it is implementation-defined, so a seed
+// names one script per standard library, not one script everywhere. Every test
+// stays self-consistent either way; only reproducing a failing seed across
+// standard libraries is affected.
 inline std::vector<Operation> random_script(std::uint32_t seed, std::size_t length) {
     std::mt19937 rng{seed};
     std::uniform_int_distribution<int> side_dist{0, 1};
@@ -134,14 +139,12 @@ inline std::vector<Operation> random_script(std::uint32_t seed, std::size_t leng
 }
 
 // Arrival order is the one invariant the book cannot be asked about: a level
-// hands back its orders in queue order, which is the very thing under test, so
-// checking it against itself would pass no matter what. The runner has to
-// remember independently when each order arrived.
+// hands back its orders in queue order, which is the very thing under test.
+// The log remembers independently when each order arrived.
 class ArrivalLog {
 public:
-    // Called when a submission leaves a remainder resting, which is the moment
-    // it joins a queue. An id is spent for the life of the engine, so no order
-    // is ever recorded twice.
+    // Called when a submission leaves a remainder resting -- the moment it
+    // joins a queue.
     void record(OrderId id) {
         const auto [_, inserted] = sequence_.try_emplace(id, next_++);
         EXPECT_TRUE(inserted) << "order " << id.value() << " rested twice";
@@ -157,10 +160,12 @@ public:
 
                 for (const Order& order : book.orders_at(side, price)) {
                     const auto it = sequence_.find(order.order_id());
+
                     if (it == sequence_.end()) {
                         return ::testing::AssertionFailure()
                                << "resting order never recorded as arriving: " << describe(order);
                     }
+
                     if (previous && it->second <= *previous) {
                         return ::testing::AssertionFailure()
                                << "level " << price.ticks() << " is out of arrival order at "

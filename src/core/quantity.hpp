@@ -13,7 +13,7 @@ public:
 
     constexpr Quantity() noexcept = default;
 
-    explicit constexpr Quantity(std::int64_t v) : value_(v) {}
+    explicit constexpr Quantity(std::int64_t v) noexcept : value_(v) {}
 
     static constexpr Quantity zero() noexcept {
         return {};
@@ -30,7 +30,7 @@ public:
     friend constexpr auto operator<=>(const Quantity&, const Quantity&) = default;
 
     constexpr Quantity& operator-=(const Quantity& other) noexcept {
-        OME_ASSERT_MSG(other.value_ <= value_, "quantity should be greater or equal to zero");
+        OME_ASSERT_MSG(other.value_ <= value_, "cannot subtract more than remains");
 
         value_ -= other.value_;
         return *this;

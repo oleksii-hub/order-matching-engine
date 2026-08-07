@@ -1,3 +1,4 @@
+#include <support/book_invariants.hpp>
 #include <support/book_view.hpp>
 #include <support/engine_fixture.hpp>
 #include <support/reference_model.hpp>
@@ -26,16 +27,19 @@ using namespace ome::test_support;
     if (actual == expected) {
         return ::testing::AssertionSuccess();
     }
+
     return ::testing::AssertionFailure()
            << what << " " << index << ": rejection reason " << static_cast<int>(actual) << " vs "
            << static_cast<int>(expected);
 }
 
-// Runs a script against both in lockstep, comparing every operation's outcome
-// and then the resulting book.
+// Runs a script against both in lockstep. After every operation the outcome is
+// compared and every book invariant is re-checked (spec 11 asks for both in one
+// randomized test); at the end the two books must agree order-for-order.
 ::testing::AssertionResult agrees_with_model(const std::vector<Operation>& script) {
     MatchingEngine engine;
     ReferenceModel model;
+    ArrivalLog arrivals;
 
     for (std::size_t index = 0; index < script.size(); ++index) {
         const Operation& operation = script[index];
@@ -50,6 +54,7 @@ using namespace ome::test_support;
                        << (actual ? "accepted" : "rejected") << ", model "
                        << (expected ? "accepted" : "rejected");
             }
+
             if (!actual) {
                 if (const auto r = reasons_match(actual.error(), expected.error(), "submit", index);
                     !r) {
@@ -57,9 +62,11 @@ using namespace ome::test_support;
                 }
                 continue;
             }
+
             if (const auto r = trades_match(actual->trades, expected->trades); !r) {
                 return ::testing::AssertionFailure() << "submit " << index << ": " << r.message();
             }
+
             // The whole result is the contract, so the remainder and outcome
             // are compared too: an engine with the right trades and the wrong
             // remainder would otherwise pass.
@@ -68,10 +75,15 @@ using namespace ome::test_support;
                        << "submit " << index << ": rests " << actual->resting_quantity.value()
                        << ", model " << expected->resting_quantity.value();
             }
+
             if (actual->outcome() != expected->outcome()) {
                 return ::testing::AssertionFailure()
                        << "submit " << index << ": outcome " << name_of(actual->outcome())
                        << ", model " << name_of(expected->outcome());
+            }
+
+            if (!actual->resting_quantity.is_zero()) {
+                arrivals.record(OrderId{request->id});
             }
         } else {
             const auto id = std::get<CancelOp>(operation).id;
@@ -84,6 +96,7 @@ using namespace ome::test_support;
                        << (actual ? "accepted" : "rejected") << ", model "
                        << (expected ? "accepted" : "rejected");
             }
+
             if (!actual) {
                 if (const auto r = reasons_match(actual.error(), expected.error(), "cancel", index);
                     !r) {
@@ -95,6 +108,17 @@ using namespace ome::test_support;
                        << expected->value();
             }
         }
+
+        auto held = book_invariants_hold(engine.book());
+
+        if (held) {
+            held = arrivals.fifo_holds(engine.book());
+        }
+
+        if (!held) {
+            return ::testing::AssertionFailure()
+                   << "after operation " << index << ": " << held.message();
+        }
     }
 
     if (const auto r = orders_match(resting_orders(engine.book(), Side::Buy),
@@ -102,6 +126,7 @@ using namespace ome::test_support;
         !r) {
         return r;
     }
+
     return orders_match(resting_orders(engine.book(), Side::Sell), model.resting_orders(Side::Sell),
                         "final asks");
 }

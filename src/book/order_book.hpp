@@ -25,11 +25,11 @@ public:
     void add(const Order& order);
     std::optional<Quantity> remove(OrderId order_id);
     std::optional<Quantity> reduce_best(Side side, Quantity quantity);
+    [[nodiscard]] std::optional<RestingOrder> best_order(Side side) const noexcept;
 
     [[nodiscard]] bool is_empty(Side side) const noexcept;
     [[nodiscard]] std::optional<Price> best_bid_price() const noexcept;
     [[nodiscard]] std::optional<Price> best_ask_price() const noexcept;
-    [[nodiscard]] std::optional<RestingOrder> best_order(Side side) const noexcept;
     [[nodiscard]] std::vector<Price> level_prices(Side side) const;
     [[nodiscard]] std::vector<Order> orders_at(Side side, Price price) const;
     [[nodiscard]] bool contains(OrderId order_id) const noexcept;

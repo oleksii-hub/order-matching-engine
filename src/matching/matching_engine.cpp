@@ -12,16 +12,18 @@
 
 namespace ome {
 
-std::expected<SubmitResult, OrderError> MatchingEngine::submit(const OrderRequest& order) {
+std::expected<SubmitResult, OrderError> MatchingEngine::submit(const OrderRequest& order) noexcept {
+    const OrderId id{order.id};
+    if (accepted_ids_.contains(id)) {
+        return std::unexpected(OrderError::DuplicateId);
+    }
+
     const auto validate_result = validate_order_request(order);
     if (!validate_result) {
         return std::unexpected(validate_result.error());
     }
 
-    const OrderId id{order.id};
-    if (!accepted_ids_.insert(id).second) {
-        return std::unexpected(OrderError::DuplicateId);
-    }
+    accepted_ids_.insert(id);
 
     Order internal_order{id, order.side, Price{order.price}, Quantity{order.quantity}};
     std::vector<Trade> trades;
@@ -30,9 +32,10 @@ std::expected<SubmitResult, OrderError> MatchingEngine::submit(const OrderReques
     return SubmitResult{std::move(trades), internal_order.remaining_quantity()};
 }
 
-std::expected<Quantity, OrderError> MatchingEngine::cancel(std::uint64_t order_id) {
-    if (const auto removeResult = order_book_.remove(OrderId{order_id}); removeResult.has_value()) {
-        return removeResult.value();
+std::expected<Quantity, OrderError> MatchingEngine::cancel(std::uint64_t order_id) noexcept {
+    if (const auto remove_result = order_book_.remove(OrderId{order_id});
+        remove_result.has_value()) {
+        return remove_result.value();
     }
 
     return std::unexpected(OrderError::UnknownOrder);
@@ -61,7 +64,8 @@ void MatchingEngine::match(Order& order, std::vector<Trade>& trades) {
         trades.push_back(trade);
 
         order.reduce_quantity(quantity);
-        order_book_.reduce_best(opposite_side, quantity);
+        auto remaining = order_book_.reduce_best(opposite_side, quantity);
+        OME_ASSERT_MSG(remaining.has_value(), "the best order is not found");
     }
 
     if (!order.is_filled()) {

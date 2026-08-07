@@ -162,6 +162,19 @@ TEST_F(RejectionTest, AFilledTakersIdIsStillSpent) {
         rejected_with(engine.submit(OrderRequest{2, Side::Buy, 40, 10}), OrderError::DuplicateId));
 }
 
+// Duplicate id outranks the field checks (spec 7.2): a spent id is a protocol
+// fault whatever the rest of the request carries.
+TEST_F(RejectionTest, ADuplicateIdOutranksFieldValidation) {
+    ASSERT_TRUE(rest(1, Side::Buy, 50, 10));
+
+    EXPECT_TRUE(
+        rejected_with(engine.submit(OrderRequest{1, Side::Buy, 50, 0}), OrderError::DuplicateId));
+    EXPECT_TRUE(
+        rejected_with(engine.submit(OrderRequest{1, Side::Buy, -1, 10}), OrderError::DuplicateId));
+    EXPECT_TRUE(rejected_with(engine.submit(OrderRequest{1, Side::Buy, 50, MaxQuantity + 1}),
+                              OrderError::DuplicateId));
+}
+
 // The counterweight to the rule above: an id is spent by *acceptance*, not by
 // mention. A caller whose request bounced may correct it and retry.
 TEST_F(RejectionTest, ARejectedSubmissionDoesNotSpendItsId) {

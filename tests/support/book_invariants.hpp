@@ -52,9 +52,11 @@ inline ::testing::AssertionResult levels_are_consistent(const OrderBook& book) {
         }
 
         const auto best = side == Side::Buy ? book.best_bid_price() : book.best_ask_price();
+
         if (best.has_value() != !prices.empty()) {
             return ::testing::AssertionFailure() << "best price disagrees with level_prices";
         }
+
         if (best && *best != prices.front()) {
             return ::testing::AssertionFailure()
                    << "best price " << best->ticks() << " is not the first level "
@@ -65,8 +67,12 @@ inline ::testing::AssertionResult levels_are_consistent(const OrderBook& book) {
     return ::testing::AssertionSuccess();
 }
 
-// The id index and the levels must describe the same set of orders. A stale
-// index entry is invisible to every other check here.
+// Every resting order must be reachable through the id index. Only this
+// direction is checkable from outside -- the book has no surface that
+// enumerates the index. The reverse fault, a stale index entry whose order
+// already left a level, is covered indirectly: the differential test compares
+// every cancel against the model, and the sanitizers flag a dangling iterator
+// the moment one is dereferenced.
 inline ::testing::AssertionResult index_matches_levels(const OrderBook& book) {
     for (const Side side : {Side::Buy, Side::Sell}) {
         for (const auto& order : resting_orders(book, side)) {

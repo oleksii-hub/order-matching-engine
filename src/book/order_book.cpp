@@ -8,7 +8,6 @@ namespace ome {
 
 void OrderBook::add(const Order& order) {
     OME_ASSERT_MSG(!order.is_filled(), "a fully filled order must never rest");
-    OME_ASSERT(!live_orders_.contains(order.order_id()));
 
     PriceLevel::iterator it;
     if (order.side() == Side::Buy) {

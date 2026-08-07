@@ -9,7 +9,8 @@ cmake_minimum_required(VERSION 3.24)
 # fail where a shell with CXX=g++-14 succeeds.
 #
 # If the user has expressed no preference and the default 'c++' is a too-old
-# GCC, reach for the newest g++-N on PATH instead. An explicit CXX or
+# GCC, reach for the newest supported g++-N on PATH instead (the NAMES list
+# below is checked in order; extend it when a new GCC ships). An explicit CXX or
 # -DCMAKE_CXX_COMPILER always wins, and nothing here runs off Linux, so the
 # MSVC build is untouched. This cannot live in CMakePresets.json: cacheVariables
 # cannot be made conditional, and a preset inheriting a false-condition preset
@@ -31,7 +32,7 @@ if (CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux"
     # -dumpfullversion). Either way there is nothing to correct -- leave the
     # choice alone and let the floor check below report any real problem.
     if (ome_default_cxx_probe EQUAL 0 AND ome_default_cxx_version VERSION_LESS 14)
-        find_program(ome_modern_gxx NAMES g++-15 g++-14)
+        find_program(ome_modern_gxx NAMES g++-17 g++-16 g++-15 g++-14)
 
         if (ome_modern_gxx)
             # Must be a CACHE entry, not a normal variable: project() does not

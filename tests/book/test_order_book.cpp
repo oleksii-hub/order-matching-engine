@@ -372,4 +372,34 @@ TEST(OrderBookTest, AMovedBookCanStillBeMutatedThroughItsIndex) {
     EXPECT_TRUE(book_invariants_hold(moved));
 }
 
+// --- Fail-fast on internal invariant violations -----------------------------
+//
+// add() trusts the engine to hand it only unfilled orders under fresh ids; a
+// violation is an engine bug and must abort rather than corrupt the index.
+
+#if OME_ASSERTS_ENABLED
+
+TEST(OrderBookDeathTest, AddingALiveIdAgainAborts) {
+    EXPECT_DEATH(
+        {
+            OrderBook book;
+            book.add(bid(1, 50));
+            book.add(bid(1, 51));
+        },
+        "OME_ASSERT failed");
+}
+
+TEST(OrderBookDeathTest, AddingAFullyFilledOrderAborts) {
+    EXPECT_DEATH(
+        {
+            OrderBook book;
+            Order filled = bid(1, 50, 10);
+            filled.reduce_quantity(Quantity{10});
+            book.add(filled);
+        },
+        "OME_ASSERT failed");
+}
+
+#endif // OME_ASSERTS_ENABLED
+
 } // namespace

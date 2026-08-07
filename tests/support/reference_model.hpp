@@ -25,29 +25,34 @@ namespace ome::test_support {
 class ReferenceModel {
 public:
     std::expected<SubmitResult, OrderError> submit(const OrderRequest& request) {
-        // This order is fixed, so the two implementations can be compared
-        // rejection-for-rejection when a request breaks more than one rule.
+        const OrderId id{request.id};
+
+        // Rule order is part of the contract (spec 7.2), repeated here exactly
+        // so the two implementations compare rejection-for-rejection: a spent
+        // id outranks every field check, but is claimed only on acceptance.
+        if (accepted_ids_.contains(id.value())) {
+            return std::unexpected(OrderError::DuplicateId);
+        }
+
         if (request.quantity <= 0) {
             return std::unexpected(OrderError::InvalidQuantity);
         }
+
         if (request.quantity > MaxQuantity) {
             return std::unexpected(OrderError::QuantityOutOfRange);
         }
+
         if (request.price <= 0) {
             return std::unexpected(OrderError::InvalidPrice);
         }
+
         if (request.price > MaxPrice) {
             return std::unexpected(OrderError::PriceOutOfRange);
         }
 
-        const OrderId id{request.id};
-
-        // Every id ever accepted, not just the live ones -- an id is spent for
-        // the life of the engine. A rejected submission never reaches here, and
-        // so never spends one.
-        if (!accepted_ids_.insert(id.value()).second) {
-            return std::unexpected(OrderError::DuplicateId);
-        }
+        // Spent for the life of the engine, and only by acceptance -- a
+        // rejected submission spends nothing.
+        accepted_ids_.insert(id.value());
 
         std::vector<Trade> trades;
         std::int64_t remaining = request.quantity;
@@ -55,12 +60,14 @@ public:
 
         while (remaining > 0) {
             Resting* maker = best(opposite);
+
             if (maker == nullptr) {
                 break;
             }
 
             const bool crosses = request.side == Side::Buy ? request.price >= maker->price
                                                            : request.price <= maker->price;
+
             if (!crosses) {
                 break;
             }

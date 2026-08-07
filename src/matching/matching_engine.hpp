@@ -23,8 +23,9 @@ public:
     MatchingEngine(MatchingEngine&&) noexcept = default;
     MatchingEngine& operator=(MatchingEngine&&) noexcept = default;
 
-    [[nodiscard]] std::expected<SubmitResult, OrderError> submit(const OrderRequest& order);
-    [[nodiscard]] std::expected<Quantity, OrderError> cancel(std::uint64_t order_id);
+    [[nodiscard]] std::expected<SubmitResult, OrderError>
+    submit(const OrderRequest& order) noexcept;
+    [[nodiscard]] std::expected<Quantity, OrderError> cancel(std::uint64_t order_id) noexcept;
 
     [[nodiscard]] const OrderBook& book() const noexcept {
         return order_book_;

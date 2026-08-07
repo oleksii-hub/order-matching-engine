@@ -8,7 +8,7 @@ namespace ome {
 
 class Price {
 public:
-    explicit constexpr Price(std::int64_t ticks) : ticks_(ticks) {}
+    explicit constexpr Price(std::int64_t ticks) noexcept : ticks_(ticks) {}
 
     [[nodiscard]] constexpr std::int64_t ticks() const noexcept {
         return ticks_;

@@ -3,6 +3,7 @@ include(FetchContent)
 FetchContent_Declare(
         googletest
         URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.zip
+        URL_HASH SHA256=f179ec217f9b3b3f3c6e8b02d3e7eda997b49e4ce26d6b235c9053bec9c0bf9f
 )
 
 # Useful for Windows/MSVC.
@@ -34,6 +35,7 @@ add_executable(ome_tests
         matching/test_price_time_priority.cpp
         matching/test_sweep.cpp
         matching/test_cancel.cpp
+        matching/test_engine_move.cpp
         matching/test_rejection.cpp
         matching/test_trades.cpp
 

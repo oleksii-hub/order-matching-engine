@@ -45,7 +45,8 @@ sudo apt install g++-14
 ```
 
 Configuring picks it up automatically: on Linux, if the default `c++` is a GCC
-older than 14, the build selects the newest `g++-N` it finds on `PATH`. This
+older than 14, the build selects the newest supported `g++-N` (currently 14–17)
+it finds on `PATH`. This
 keeps IDEs working, since they invoke CMake without a `CXX` environment
 variable and would otherwise get the unusable system default. Setting `CXX` or
 `-DCMAKE_CXX_COMPILER` explicitly always overrides the choice.
@@ -103,7 +104,7 @@ cmake --preset ci && cmake --build --preset ci && ctest --preset ci
 
 ### Continuous integration
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs four jobs on every
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs five jobs on every
 push and pull request. They are separate jobs rather than steps, so a failure
 names the property that broke:
 
@@ -113,6 +114,7 @@ names the property that broke:
 | `debug`            | plain correctness, on the fastest path to a result          |
 | `release-noassert` | logic that only held because an assertion propped it up, and bugs that appear only under `-O2` |
 | `clang-format`     | formatting drift                                            |
+| `headers`          | a header leaning on includes its first includer happened to pull in |
 
 ## Layout
 

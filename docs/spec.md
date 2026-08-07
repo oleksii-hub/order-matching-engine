@@ -350,11 +350,11 @@ The engine MUST define and enforce at least:
 
 | Reason                 | Condition                                                        |
 |------------------------|------------------------------------------------------------------|
+| duplicate order id     | Submitted id was already accepted by this engine instance (§3.2), whether or not that order is still live. |
 | invalid quantity       | Submitted quantity is not strictly positive.                     |
 | quantity out of range  | Submitted quantity exceeds `MaxQuantity` (§3.3).                 |
 | invalid price          | Submitted price is not strictly positive.                        |
 | price out of range     | Submitted price exceeds `MaxPrice` (§3.3).                       |
-| duplicate order id     | Submitted id was already accepted by this engine instance (§3.2), whether or not that order is still live. |
 | unknown order (cancel) | Cancel targets an id that is not live — never submitted, already fully filled, or already cancelled. |
 
 The two quantity reasons MAY be merged into one, and likewise the two price
@@ -363,8 +363,15 @@ not acceptable is a single undifferentiated "bad input" reason: the caller must
 be able to tell *which* field it got wrong.
 
 When a request violates more than one rule, the engine MUST return the **first
-applicable reason in the table order above**. The specific order matters less
-than having one: §11's reference model is compared against the engine
+applicable reason in the table order above**. Duplicate id deliberately
+outranks the field checks: a spent id is a protocol-level fault whatever the
+rest of the request carries, which is also how real venues treat a reused
+client order id. Note the tension this could create with §3.2 and how it is
+resolved: *detecting* a duplicate must not itself claim anything, because the
+id is spent only when a request is accepted — checking precedes claiming, so a
+caller whose fresh-id request was rejected on a field may still retry a
+corrected request under the same id. Beyond that, the specific order matters
+less than having one: §11's reference model is compared against the engine
 rejection-for-rejection, and an unspecified order makes that comparison fail on
 differences that are not bugs.
 
@@ -620,6 +627,8 @@ v1 is done when the following are implemented and covered by automated tests
 - Quantity above `MaxQuantity` and price above `MaxPrice` rejected (§3.3).
 - Duplicate id rejected, in all three cases: while the original is still live,
   after it was fully filled, and after it was cancelled (§3.2).
+- Precedence: resubmitting a spent id with malformed fields reports the
+  duplicate, not the field (§7.2).
 - Every rejection leaves the book bit-for-bit unchanged.
 
 **Invariants (§8):** covered by assertions and/or tests across the scenarios

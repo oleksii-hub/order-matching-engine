@@ -7,45 +7,51 @@
 // What must hold after every operation, whatever the operation was. The
 // scenario suites check specific behaviours; these check the properties no
 // individual scenario owns.
+//
+// run() computes every per-operation property in one pass -- invariants,
+// conservation, rejection inertness -- so each script is replayed once and all
+// of its verdicts are asserted together.
 namespace {
 
 using namespace ome;
 using namespace ome::test_support;
 
-TEST(InvariantsTest, MixedScriptNeverViolatesThem) {
-    const RunResult result = run(mixed_script());
-
-    EXPECT_TRUE(result.invariants);
-    ASSERT_FALSE(result.trades.empty()) << "the script must actually exercise matching";
+void expect_all_properties(const RunResult& result, std::uint32_t seed) {
+    EXPECT_TRUE(result.invariants) << "seed " << seed;
+    EXPECT_TRUE(result.conservation) << "seed " << seed;
+    EXPECT_TRUE(result.rejections_are_inert) << "seed " << seed;
 }
 
-TEST(InvariantsTest, RandomScriptsNeverViolateThem) {
+TEST(InvariantsTest, TheMixedScriptHoldsEveryProperty) {
+    const RunResult result = run(mixed_script());
+
+    ASSERT_FALSE(result.trades.empty()) << "the script must actually exercise matching";
+    EXPECT_TRUE(result.invariants);
+    EXPECT_TRUE(result.conservation);
+    EXPECT_TRUE(result.rejections_are_inert);
+}
+
+TEST(InvariantsTest, RandomScriptsHoldEveryProperty) {
     for (std::uint32_t seed = 1; seed <= 40; ++seed) {
         const RunResult result = run(random_script(seed, 150));
 
-        EXPECT_TRUE(result.invariants) << "seed " << seed;
         EXPECT_FALSE(result.trades.empty()) << "seed " << seed << " never matched";
+        expect_all_properties(result, seed);
     }
 }
 
-TEST(InvariantsTest, LongRandomScriptsNeverViolateThem) {
+// Long runs reach states short ones do not: deep books, levels emptied and
+// repopulated, orders surviving many partial fills.
+TEST(InvariantsTest, LongRandomScriptsHoldEveryProperty) {
     for (std::uint32_t seed = 500; seed <= 505; ++seed) {
-        EXPECT_TRUE(run(random_script(seed, 1000)).invariants) << "seed " << seed;
-    }
-}
-
-TEST(InvariantsTest, RejectedOperationsChangeNothing) {
-    EXPECT_TRUE(run(mixed_script()).rejections_are_inert);
-
-    for (std::uint32_t seed = 200; seed <= 220; ++seed) {
-        EXPECT_TRUE(run(random_script(seed, 150)).rejections_are_inert) << "seed " << seed;
+        expect_all_properties(run(random_script(seed, 1000)), seed);
     }
 }
 
 // Queues stay in arrival order. This is checked inside run() after every
-// operation, along with the rest -- the engine cannot produce an out-of-order
-// level through its public interface, so the two tests below verify the
-// detector instead: that it accepts a real book, and that it would reject one.
+// operation -- the engine cannot produce an out-of-order level through its
+// public interface, so the two tests below verify the detector instead: that
+// it accepts a real book, and that it would reject a wrong one.
 TEST(InvariantsTest, ArrivalOrderIsAcceptedWhenItHolds) {
     OrderBook book;
     ArrivalLog arrivals;
@@ -58,8 +64,7 @@ TEST(InvariantsTest, ArrivalOrderIsAcceptedWhenItHolds) {
     EXPECT_TRUE(arrivals.fifo_holds(book));
 }
 
-// A detector that cannot fail is indistinguishable from no detector, so this
-// feeds it a queue whose arrival numbers run backwards.
+// A detector that cannot fail is indistinguishable from no detector.
 TEST(InvariantsTest, ArrivalOrderIsRejectedWhenItDoesNot) {
     OrderBook book;
     ArrivalLog arrivals;
@@ -74,20 +79,9 @@ TEST(InvariantsTest, ArrivalOrderIsRejectedWhenItDoesNot) {
     EXPECT_FALSE(arrivals.fifo_holds(book));
 }
 
-// Per submission, at the operation that produced it: executed plus remaining
-// accounts for exactly what was submitted. Checked inside run(), because an
-// aggregate taken once at the end can be satisfied by two errors cancelling.
-TEST(InvariantsTest, EverySubmissionConservesItsQuantity) {
-    EXPECT_TRUE(run(mixed_script()).conservation);
-
-    for (std::uint32_t seed = 1; seed <= 20; ++seed) {
-        EXPECT_TRUE(run(random_script(seed, 150)).conservation) << "seed " << seed;
-    }
-}
-
-// The same law over a whole run, which also accounts for what cancels withdrew.
-// Every accepted unit is executed (counted once per side, hence the doubling),
-// still resting, or cancelled.
+// Conservation over a whole run, which also accounts for what cancels
+// withdrew. Every accepted unit is executed (counted once per side, hence the
+// doubling), still resting, or cancelled.
 TEST(InvariantsTest, QuantityIsConservedAcrossAWholeRun) {
     const RunResult result = run(mixed_script());
 
@@ -111,6 +105,7 @@ TEST(InvariantsTest, NoRestingOrderExceedsItsOriginalQuantity) {
     for (const auto& order : result.bids) {
         EXPECT_LE(order.remaining_quantity(), order.original_quantity()) << describe(order);
     }
+
     for (const auto& order : result.asks) {
         EXPECT_LE(order.remaining_quantity(), order.original_quantity()) << describe(order);
     }
