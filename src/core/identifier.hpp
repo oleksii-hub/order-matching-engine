@@ -1,47 +1,32 @@
-#ifndef ORDER_MATCHING_ENGINE_IDENTIFIER_HPP
-#define ORDER_MATCHING_ENGINE_IDENTIFIER_HPP
+#pragma once
 
 #include <concepts>
-#include <functional>
 #include <cstddef>
+#include <functional>
 
 namespace ome {
 
-template<typename, std::integral ValueType, ValueType InvalidValue>
-class Identifier
-{
+template <typename, std::integral ValueType> class Identifier {
 public:
     using value_type = ValueType;
 
-    constexpr Identifier() noexcept = default;
-    explicit constexpr Identifier( ValueType id ) noexcept
-        : value_( id ){}
+    Identifier() = delete;
+    explicit constexpr Identifier(ValueType id) noexcept : value_(id) {}
 
     [[nodiscard]] constexpr ValueType value() const noexcept {
         return value_;
     }
 
-    [[nodiscard]] constexpr bool is_valid() const noexcept {
-        return value_ != InvalidValue;
-    }
+    constexpr bool operator==(const Identifier&) const = default;
 
-    static constexpr Identifier invalid() noexcept {
-        return Identifier{ InvalidValue };
-    }
-
-    constexpr bool operator== (const Identifier&) const = default;
 private:
-    ValueType value_{ InvalidValue };
+    ValueType value_;
 };
 
 } // namespace ome
 
-template <typename Tag, std::integral ValueType, ValueType InvalidValue>
-struct std::hash<ome::Identifier<Tag, ValueType, InvalidValue>> {
-    [[nodiscard]] std::size_t
-    operator()(const ome::Identifier<Tag, ValueType, InvalidValue>& id) const noexcept {
+template <typename Tag, std::integral ValueType> struct std::hash<ome::Identifier<Tag, ValueType>> {
+    [[nodiscard]] std::size_t operator()(const ome::Identifier<Tag, ValueType>& id) const noexcept {
         return std::hash<ValueType>{}(id.value());
     }
 };
-
-#endif //ORDER_MATCHING_ENGINE_IDENTIFIER_HPP

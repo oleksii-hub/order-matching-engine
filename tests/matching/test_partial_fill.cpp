@@ -10,11 +10,10 @@ using namespace ome::test_support;
 
 using PartialFillTest = EngineTest;
 
-// Taker larger than maker: maker fills, taker's remainder rests.
 TEST_F(PartialFillTest, TakerRemainderRestsWhenItOutsizesTheMaker) {
-    rest(1, Side::Sell, 50, 40);
+    ASSERT_TRUE(rest(1, Side::Sell, 50, 40));
 
-    const auto trades = submit(2, Side::Buy, 50, 100);
+    const auto trades = submit(2, Side::Buy, 50, 100).trades;
 
     ASSERT_EQ(trades.size(), 1u);
     EXPECT_EQ(trades.front().quantity, Quantity{40});
@@ -27,11 +26,10 @@ TEST_F(PartialFillTest, TakerRemainderRestsWhenItOutsizesTheMaker) {
     EXPECT_EQ(remainder->original_quantity(), Quantity{100});
 }
 
-// Maker larger than taker: taker fills, maker keeps the remainder.
 TEST_F(PartialFillTest, MakerKeepsItsRemainderWhenItOutsizesTheTaker) {
-    rest(1, Side::Sell, 50, 100);
+    ASSERT_TRUE(rest(1, Side::Sell, 50, 100));
 
-    const auto trades = submit(2, Side::Buy, 50, 60);
+    const auto trades = submit(2, Side::Buy, 50, 60).trades;
 
     ASSERT_EQ(trades.size(), 1u);
     EXPECT_EQ(trades.front().quantity, Quantity{60});
@@ -43,23 +41,22 @@ TEST_F(PartialFillTest, MakerKeepsItsRemainderWhenItOutsizesTheTaker) {
     EXPECT_EQ(maker->original_quantity(), Quantity{100});
 }
 
-// Spec 5: a partial fill must not cost the maker its place. Without this an
-// order would be punished for having matched a smaller counter-order.
+// A partial fill must not cost the maker its place, or an order would be
+// punished for having matched a smaller counter-order.
 TEST_F(PartialFillTest, APartiallyFilledMakerKeepsItsQueuePosition) {
-    rest(1, Side::Sell, 50, 100);
-    rest(2, Side::Sell, 50, 100);
-    rest(3, Side::Sell, 50, 100);
+    ASSERT_TRUE(rest(1, Side::Sell, 50, 100));
+    ASSERT_TRUE(rest(2, Side::Sell, 50, 100));
+    ASSERT_TRUE(rest(3, Side::Sell, 50, 100));
 
     submit(4, Side::Buy, 50, 30);
 
-    EXPECT_EQ(resting_ids(book(), Side::Sell),
-              (std::vector{OrderId{1}, OrderId{2}, OrderId{3}}));
+    EXPECT_EQ(resting_ids(book(), Side::Sell), (std::vector{OrderId{1}, OrderId{2}, OrderId{3}}));
     EXPECT_EQ(book().best_order(Side::Sell)->id, OrderId{1});
     EXPECT_EQ(book().best_order(Side::Sell)->remaining_quantity, Quantity{70});
 }
 
 TEST_F(PartialFillTest, SuccessivePartialFillsAccumulateThenRetireTheMaker) {
-    rest(1, Side::Sell, 50, 100);
+    ASSERT_TRUE(rest(1, Side::Sell, 50, 100));
 
     submit(2, Side::Buy, 50, 30);
     EXPECT_EQ(book().best_order(Side::Sell)->remaining_quantity, Quantity{70});
@@ -69,9 +66,8 @@ TEST_F(PartialFillTest, SuccessivePartialFillsAccumulateThenRetireTheMaker) {
     EXPECT_FALSE(book().contains(OrderId{1}));
 }
 
-// The taker's remainder rests at its own price, not the maker's.
 TEST_F(PartialFillTest, TheRemainderRestsAtTheTakersOwnPrice) {
-    rest(1, Side::Sell, 48, 40);
+    ASSERT_TRUE(rest(1, Side::Sell, 48, 40));
 
     submit(2, Side::Buy, 55, 100);
 

@@ -1,11 +1,10 @@
-#ifndef ORDER_MATCHING_ENGINE_PRICE_LEVEL_HPP
-#define ORDER_MATCHING_ENGINE_PRICE_LEVEL_HPP
+#pragma once
+
 #include <list>
+#include <vector>
 
 #include "core/order.hpp"
 #include "diagnostics/assert.hpp"
-
-#include <vector>
 
 namespace ome {
 
@@ -15,12 +14,11 @@ public:
 
     iterator add(const Order& order);
     void pop_front() noexcept;
-    [[nodiscard]] Order& front() noexcept;
-    [[nodiscard]] const Order& front() const noexcept;
     void erase(iterator it) noexcept;
 
+    [[nodiscard]] Order& front() noexcept;
+    [[nodiscard]] const Order& front() const noexcept;
     [[nodiscard]] bool empty() const noexcept;
-
     [[nodiscard]] std::vector<Order> orders() const;
 
 private:
@@ -32,12 +30,12 @@ inline PriceLevel::iterator PriceLevel::add(const Order& order) {
     return std::prev(orders_.end());
 }
 
-inline void PriceLevel::erase(iterator it) noexcept {
-    orders_.erase(it);
-}
-
 inline void PriceLevel::pop_front() noexcept {
     orders_.pop_front();
+}
+
+inline void PriceLevel::erase(iterator it) noexcept {
+    orders_.erase(it);
 }
 
 inline Order& PriceLevel::front() noexcept {
@@ -57,5 +55,3 @@ inline bool PriceLevel::empty() const noexcept {
 }
 
 } // namespace ome
-
-#endif // ORDER_MATCHING_ENGINE_PRICE_LEVEL_HPP

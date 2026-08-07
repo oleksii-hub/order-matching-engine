@@ -1,10 +1,9 @@
-#ifndef ORDER_MATCHING_ENGINE_QUANTITY_HPP
-#define ORDER_MATCHING_ENGINE_QUANTITY_HPP
-#include <cstdint>
-#include <compare>
-#include <limits>
-#include <type_traits>
+#pragma once
+
 #include "diagnostics/assert.hpp"
+#include <compare>
+#include <cstdint>
+#include <type_traits>
 
 namespace ome {
 
@@ -12,15 +11,12 @@ class Quantity {
 public:
     using value_type = std::int64_t;
 
-    static constexpr Quantity zero() noexcept {
-        return {};
-    }
-
     constexpr Quantity() noexcept = default;
 
-    explicit constexpr Quantity(std::int64_t v)
-        : value_(v) {
-        OME_ASSERT(value_ >= 0);
+    explicit constexpr Quantity(std::int64_t v) : value_(v) {}
+
+    static constexpr Quantity zero() noexcept {
+        return {};
     }
 
     [[nodiscard]] constexpr std::int64_t value() const noexcept {
@@ -31,38 +27,21 @@ public:
         return value_ == 0;
     }
 
-    [[nodiscard]] constexpr bool is_positive() const noexcept {
-        return value_ > 0;
-    }
-
     friend constexpr auto operator<=>(const Quantity&, const Quantity&) = default;
 
-    constexpr Quantity& operator +=(const Quantity& other) noexcept {
-        OME_ASSERT(value_ <= std::numeric_limits<value_type>::max() - other.value_);
-
-        value_ += other.value_;
-        return *this;
-    }
-
-    constexpr Quantity& operator -=(const Quantity& other) noexcept {
-        OME_ASSERT(other.value_ <= value_);
+    constexpr Quantity& operator-=(const Quantity& other) noexcept {
+        OME_ASSERT_MSG(other.value_ <= value_, "quantity should be greater or equal to zero");
 
         value_ -= other.value_;
         return *this;
     }
 
-    friend constexpr Quantity operator +(Quantity lhs, const Quantity& rhs) noexcept {
-        lhs += rhs;
-        return lhs;
-    }
-
-    friend constexpr Quantity operator -(Quantity lhs, const Quantity& rhs) noexcept {
+    friend constexpr Quantity operator-(Quantity lhs, const Quantity& rhs) noexcept {
         lhs -= rhs;
         return lhs;
     }
 
 private:
-
     value_type value_{0};
 };
 
@@ -74,5 +53,3 @@ static_assert(!std::is_convertible_v<std::int64_t, Quantity>,
               "a raw integer must not silently become a Quantity");
 
 } // namespace ome
-
-#endif //ORDER_MATCHING_ENGINE_QUANTITY_HPP

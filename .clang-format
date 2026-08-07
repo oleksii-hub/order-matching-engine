@@ -1,9 +1,32 @@
+Language: Cpp
 BasedOnStyle: LLVM
+Standard: Latest
+
 IndentWidth: 4
 ColumnLimit: 100
+
+AccessModifierOffset: -4
+
+BreakBeforeBraces: Attach
 AllowShortFunctionsOnASingleLine: Empty
 AllowShortIfStatementsOnASingleLine: Never
 AllowShortLoopsOnASingleLine: false
-BreakBeforeBraces: Attach
+
+# Likewise describing existing code: aligned single-line case labels.
+AllowShortCaseLabelsOnASingleLine: true
+IndentCaseLabels: true
+
+InsertBraces: true
+
 PointerAlignment: Left
-SortIncludes: true
+ReferenceAlignment: Left
+QualifierAlignment: Left
+
+SortIncludes: CaseSensitive
+
+# Preserve, not Regroup: the include blocks are hand-grouped (project, gtest,
+# std) and Regroup would churn every file to automate an ordering that was
+# already right. It would also not have caught the bug worth catching -- a
+# formatter orders includes, it never notices a missing one. The
+# self-contained-header job in CI is what covers that.
+IncludeBlocks: Preserve

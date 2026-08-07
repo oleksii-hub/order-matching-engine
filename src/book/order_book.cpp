@@ -1,6 +1,7 @@
 #include "book/order_book.hpp"
 
 #include <ranges>
+
 #include "core/order.hpp"
 
 namespace ome {
@@ -16,14 +17,9 @@ void OrderBook::add(const Order& order) {
         it = asks_[order.price()].add(order);
     }
 
-    OrderLocation location {
-        .side = order.side(),
-        .price = order.price(),
-        .it = it
-    };
+    OrderLocation location{.side = order.side(), .price = order.price(), .it = it};
 
-    const auto [_, inserted] =
-        live_orders_.try_emplace(order.order_id(), location);
+    const auto [_, inserted] = live_orders_.try_emplace(order.order_id(), location);
     OME_ASSERT_MSG(inserted, "add() called with an id already in the book");
 }
 
@@ -43,6 +39,8 @@ std::optional<Quantity> OrderBook::remove(OrderId order_id) {
         return std::nullopt;
     }
 
+    // Copied, not bound by reference: erasing from live_orders_ below
+    // invalidates `it`, and the level still has to be reached afterwards.
     const auto [side, price, order_it] = it->second;
     const auto quantity = order_it->remaining_quantity();
     live_orders_.erase(it);
@@ -56,17 +54,28 @@ std::optional<Quantity> OrderBook::remove(OrderId order_id) {
     return quantity;
 }
 
-Quantity OrderBook::reduce_front(Side side, Quantity quantity) {
-    auto* price_level = front_price_level(side);
-    OME_ASSERT(price_level != nullptr);
+std::optional<Quantity> OrderBook::reduce_best(Side side, Quantity quantity) {
+    auto* price_level = best_price_level(side);
+    if (!price_level) {
+        return std::nullopt;
+    }
+
     price_level->front().reduce_quantity(quantity);
     const auto remaining_quantity = price_level->front().remaining_quantity();
 
     if (remaining_quantity.is_zero()) {
-        pop_front(side);
+        pop_best(side);
     }
 
     return remaining_quantity;
+}
+
+std::optional<Price> OrderBook::best_bid_price() const noexcept {
+    if (bids_.empty()) {
+        return std::nullopt;
+    }
+
+    return bids_.begin()->first;
 }
 
 std::optional<Price> OrderBook::best_ask_price() const noexcept {
@@ -77,12 +86,12 @@ std::optional<Price> OrderBook::best_ask_price() const noexcept {
     return asks_.begin()->first;
 }
 
-std::optional<Price> OrderBook::best_bid_price() const noexcept {
-    if (bids_.empty()) {
-        return std::nullopt;
+std::optional<RestingOrder> OrderBook::best_order(Side side) const noexcept {
+    if (auto* price_level = best_price_level(side)) {
+        return from_order(price_level->front());
     }
 
-    return bids_.begin()->first;
+    return std::nullopt;
 }
 
 std::vector<Price> OrderBook::level_prices(Side side) const {
@@ -101,20 +110,6 @@ std::vector<Price> OrderBook::level_prices(Side side) const {
     return prices;
 }
 
-std::optional<RestingOrder> OrderBook::best_order(Side side) const noexcept {
-    if (auto* price_level = front_price_level(side)) {
-        const auto& order = price_level->front();
-
-        return RestingOrder{
-            .id = order.order_id(),
-            .price = order.price(),
-            .remaining_quantity = order.remaining_quantity()
-        };
-    }
-
-    return std::nullopt;
-}
-
 std::vector<Order> OrderBook::orders_at(Side side, Price price) const {
     if (side == Side::Buy) {
         if (const auto bid_it = bids_.find(price); bid_it != bids_.end()) {
@@ -129,8 +124,17 @@ std::vector<Order> OrderBook::orders_at(Side side, Price price) const {
     return {};
 }
 
-void OrderBook::pop_front(Side side) noexcept {
-    PriceLevel* price_level = front_price_level(side);
+std::optional<RestingOrder> OrderBook::find(OrderId order_id) const noexcept {
+    const auto it = live_orders_.find(order_id);
+    if (it == live_orders_.end()) {
+        return std::nullopt;
+    }
+
+    return from_order(*it->second.it);
+}
+
+void OrderBook::pop_best(Side side) noexcept {
+    PriceLevel* price_level = best_price_level(side);
     OME_ASSERT(price_level != nullptr);
 
     live_orders_.erase(price_level->front().order_id());
@@ -141,9 +145,15 @@ void OrderBook::pop_front(Side side) noexcept {
 
     if (side == Side::Buy) {
         bids_.erase(bids_.begin());
-    } else if (side == Side::Sell) {
+    } else {
         asks_.erase(asks_.begin());
     }
+}
+
+RestingOrder OrderBook::from_order(const Order& order) noexcept {
+    return RestingOrder{.id = order.order_id(),
+                        .price = order.price(),
+                        .remaining_quantity = order.remaining_quantity()};
 }
 
 } // namespace ome

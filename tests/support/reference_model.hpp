@@ -1,41 +1,51 @@
-#ifndef OME_TESTS_SUPPORT_REFERENCE_MODEL_HPP
-#define OME_TESTS_SUPPORT_REFERENCE_MODEL_HPP
+#pragma once
 
 #include <api/order_error.hpp>
+#include <api/order_limits.hpp>
 #include <api/order_request.hpp>
+#include <api/submit_result.hpp>
 #include <core/order.hpp>
 #include <core/trade.hpp>
 
 #include <algorithm>
 #include <cstdint>
 #include <expected>
+#include <set>
 #include <vector>
 
 namespace ome::test_support {
 
 // A second matching engine, written to be obviously correct rather than fast:
-// resting orders in one flat vector, scanned linearly for the best price. The
-// complexity bounds of spec 9.3 constrain the engine under test, not its oracle.
+// resting orders in one flat vector, scanned linearly. Complexity bounds
+// constrain the engine under test, not its oracle.
 //
-// It exists because the engine's other tests cannot catch a consistently wrong
-// matcher. Invariants, conservation and determinism are all self-consistency
-// properties: an engine that always picks the wrong maker satisfies every one.
+// It exists because the other tests cannot catch a consistently wrong matcher.
+// Invariants, conservation and determinism are all self-consistency properties:
+// an engine that always picks the wrong maker satisfies every one.
 class ReferenceModel {
 public:
-    std::expected<std::vector<Trade>, OrderError> submit(const OrderRequest& request) {
+    std::expected<SubmitResult, OrderError> submit(const OrderRequest& request) {
+        // This order is fixed, so the two implementations can be compared
+        // rejection-for-rejection when a request breaks more than one rule.
         if (request.quantity <= 0) {
             return std::unexpected(OrderError::InvalidQuantity);
+        }
+        if (request.quantity > MaxQuantity) {
+            return std::unexpected(OrderError::QuantityOutOfRange);
         }
         if (request.price <= 0) {
             return std::unexpected(OrderError::InvalidPrice);
         }
+        if (request.price > MaxPrice) {
+            return std::unexpected(OrderError::PriceOutOfRange);
+        }
 
         const OrderId id{request.id};
 
-        // Uniqueness is scoped to live orders (spec 3.2): an id is free again
-        // once its order leaves the book. If that rule is ever tightened, this
-        // line changes and the differential test proves the engine agrees.
-        if (find(id) != nullptr) {
+        // Every id ever accepted, not just the live ones -- an id is spent for
+        // the life of the engine. A rejected submission never reaches here, and
+        // so never spends one.
+        if (!accepted_ids_.insert(id.value()).second) {
             return std::unexpected(OrderError::DuplicateId);
         }
 
@@ -80,10 +90,11 @@ public:
                                        .arrival = next_arrival_++});
         }
 
-        return trades;
+        return SubmitResult{std::move(trades), Quantity{remaining}};
     }
 
-    std::expected<Quantity, OrderError> cancel(OrderId id) {
+    std::expected<Quantity, OrderError> cancel(std::uint64_t raw_id) {
+        const OrderId id{raw_id};
         const Resting* order = find(id);
         if (order == nullptr) {
             return std::unexpected(OrderError::UnknownOrder);
@@ -131,15 +142,6 @@ private:
         std::uint64_t arrival;
     };
 
-    [[nodiscard]] Resting* find(OrderId id) {
-        for (Resting& order : resting_) {
-            if (order.id == id) {
-                return &order;
-            }
-        }
-        return nullptr;
-    }
-
     [[nodiscard]] const Resting* find(OrderId id) const {
         for (const Resting& order : resting_) {
             if (order.id == id) {
@@ -160,8 +162,8 @@ private:
                 found = &order;
                 continue;
             }
-            const bool better = side == Side::Buy ? order.price > found->price
-                                                  : order.price < found->price;
+            const bool better =
+                side == Side::Buy ? order.price > found->price : order.price < found->price;
             const bool tied = order.price == found->price;
             if (better || (tied && order.arrival < found->arrival)) {
                 found = &order;
@@ -175,10 +177,12 @@ private:
     }
 
     std::vector<Resting> resting_;
+
+    // std::set, not unordered_set: the oracle should share as little machinery
+    // with the engine as it can, and nothing here is hot.
+    std::set<OrderId::value_type> accepted_ids_;
     TradeId::value_type next_trade_{1};
     std::uint64_t next_arrival_{0};
 };
 
 } // namespace ome::test_support
-
-#endif // OME_TESTS_SUPPORT_REFERENCE_MODEL_HPP

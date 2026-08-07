@@ -1,5 +1,4 @@
-#ifndef OME_TESTS_SUPPORT_BOOK_VIEW_HPP
-#define OME_TESTS_SUPPORT_BOOK_VIEW_HPP
+#pragma once
 
 #include <book/order_book.hpp>
 #include <core/order.hpp>
@@ -63,8 +62,7 @@ inline std::string describe(const Order& order) {
     std::ostringstream out;
     out << "{id=" << order.order_id().value()
         << " side=" << (order.side() == Side::Buy ? "Buy" : "Sell")
-        << " price=" << order.price().ticks()
-        << " remaining=" << order.remaining_quantity().value()
+        << " price=" << order.price().ticks() << " remaining=" << order.remaining_quantity().value()
         << " original=" << order.original_quantity().value() << "}";
     return out.str();
 }
@@ -79,8 +77,8 @@ inline std::string describe(const Trade& trade) {
 }
 
 inline ::testing::AssertionResult orders_match(const std::vector<Order>& actual,
-                                              const std::vector<Order>& expected,
-                                              const char* what) {
+                                               const std::vector<Order>& expected,
+                                               const char* what) {
     if (actual.size() != expected.size()) {
         return ::testing::AssertionFailure()
                << what << ": " << actual.size() << " orders, expected " << expected.size();
@@ -101,7 +99,7 @@ inline ::testing::AssertionResult orders_match(const std::vector<Order>& actual,
 }
 
 inline ::testing::AssertionResult trades_match(const std::vector<Trade>& actual,
-                                              const std::vector<Trade>& expected) {
+                                               const std::vector<Trade>& expected) {
     if (actual.size() != expected.size()) {
         return ::testing::AssertionFailure()
                << actual.size() << " trades, expected " << expected.size();
@@ -122,5 +120,3 @@ inline ::testing::AssertionResult trades_match(const std::vector<Trade>& actual,
 }
 
 } // namespace ome::test_support
-
-#endif // OME_TESTS_SUPPORT_BOOK_VIEW_HPP

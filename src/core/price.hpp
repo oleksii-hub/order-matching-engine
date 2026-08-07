@@ -1,5 +1,4 @@
-#ifndef ORDER_MATCHING_ENGINE_PRICE_HPP
-#define ORDER_MATCHING_ENGINE_PRICE_HPP
+#pragma once
 
 #include <compare>
 #include <cstdint>
@@ -9,16 +8,14 @@ namespace ome {
 
 class Price {
 public:
-    explicit constexpr Price(std::int64_t ticks)
-        : ticks_(ticks)
-    {
-    }
-
-    friend constexpr auto operator<=>(const Price&, const Price&) = default;
+    explicit constexpr Price(std::int64_t ticks) : ticks_(ticks) {}
 
     [[nodiscard]] constexpr std::int64_t ticks() const noexcept {
         return ticks_;
     }
+
+    friend constexpr auto operator<=>(const Price&, const Price&) = default;
+
 private:
     std::int64_t ticks_;
 };
@@ -30,5 +27,3 @@ static_assert(!std::is_convertible_v<std::int64_t, Price>,
               "a raw integer must not silently become a Price");
 
 } // namespace ome
-
-#endif //ORDER_MATCHING_ENGINE_PRICE_HPP

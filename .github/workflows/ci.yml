@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# A new push to the same branch supersedes the run in flight. Nobody needs the
+# result of a commit that has already been replaced.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Each preset catches something the others structurally cannot, so they are
+  # separate matrix entries rather than sequential steps in one job: a red
+  # square tells you *which* property broke without reading a log.
+  #
+  #   ci               -- ASan + UBSan + warnings-as-errors. The strict build.
+  #   debug            -- plain correctness, and the fastest signal.
+  #   release-noassert -- catches logic that only worked because an assertion
+  #                       propped it up, and bugs that appear only under -O2.
+  build:
+    name: ${{ matrix.preset }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [ci, debug, release-noassert]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-14 ninja-build
+
+      # GoogleTest is pulled in by FetchContent at configure time. Cached on the
+      # pinned archive URL in tests/CMakeLists.txt, so the key changes exactly
+      # when the dependency does.
+      - name: Cache GoogleTest
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/.deps
+          key: deps-${{ runner.os }}-${{ hashFiles('tests/CMakeLists.txt') }}
+
+      - name: Configure
+        env:
+          CXX: g++-14
+        run: >
+          cmake --preset ${{ matrix.preset }}
+          -DFETCHCONTENT_BASE_DIR=${{ github.workspace }}/.deps
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
+
+  # Formatting is a separate job on purpose: it needs no compiler, finishes in
+  # seconds, and a formatting failure should never be confused with a broken
+  # build. The version is pinned -- clang-format's output drifts between major
+  # releases, so an unpinned check fails on a runner-image bump.
+  format:
+    name: clang-format
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install clang-format
+        run: sudo apt-get update && sudo apt-get install -y clang-format-18
+
+      - name: Check formatting
+        run: |
+          find src tests \( -name '*.hpp' -o -name '*.cpp' \) -print0 \
+            | xargs -0 -r clang-format-18 --dry-run --Werror
+
+  # Every public header must compile on its own. A formatter orders includes but
+  # never notices a missing one, so this is the check that catches a header
+  # leaning on whatever its first includer happened to pull in -- which is how
+  # core/trade.hpp used Side for months without including core/side.hpp.
+  headers:
+    name: self-contained headers
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: sudo apt-get update && sudo apt-get install -y g++-14
+
+      - name: Compile each header alone
+        run: |
+          status=0
+          for header in $(find src -name '*.hpp' | sort); do
+            if ! echo "#include <${header#src/}>" \
+                 | g++-14 -std=c++23 -Isrc -fsyntax-only -xc++ - 2>/tmp/err; then
+              echo "::error file=${header}::header is not self-contained"
+              cat /tmp/err
+              status=1
+            fi
+          done
+          exit $status

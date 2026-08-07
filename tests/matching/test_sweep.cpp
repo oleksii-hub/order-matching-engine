@@ -5,7 +5,7 @@
 
 #include <vector>
 
-// Spec 11: one taker walking several makers and several price levels.
+// One taker walking several makers and several price levels.
 namespace {
 
 using namespace ome;
@@ -14,11 +14,11 @@ using namespace ome::test_support;
 using SweepTest = EngineTest;
 
 TEST_F(SweepTest, OneTakerConsumesSeveralMakersAtOneLevel) {
-    rest(1, Side::Sell, 50, 10);
-    rest(2, Side::Sell, 50, 10);
-    rest(3, Side::Sell, 50, 10);
+    ASSERT_TRUE(rest(1, Side::Sell, 50, 10));
+    ASSERT_TRUE(rest(2, Side::Sell, 50, 10));
+    ASSERT_TRUE(rest(3, Side::Sell, 50, 10));
 
-    const auto trades = submit(4, Side::Buy, 50, 30);
+    const auto trades = submit(4, Side::Buy, 50, 30).trades;
 
     ASSERT_EQ(trades.size(), 3u);
     EXPECT_TRUE(book().is_empty(Side::Sell));
@@ -29,11 +29,11 @@ TEST_F(SweepTest, OneTakerConsumesSeveralMakersAtOneLevel) {
 }
 
 TEST_F(SweepTest, OneTakerWalksSeveralLevelsCheapestFirst) {
-    rest(1, Side::Sell, 49, 20);
-    rest(2, Side::Sell, 50, 20);
-    rest(3, Side::Sell, 51, 20);
+    ASSERT_TRUE(rest(1, Side::Sell, 49, 20));
+    ASSERT_TRUE(rest(2, Side::Sell, 50, 20));
+    ASSERT_TRUE(rest(3, Side::Sell, 51, 20));
 
-    const auto trades = submit(4, Side::Buy, 55, 60);
+    const auto trades = submit(4, Side::Buy, 55, 60).trades;
 
     ASSERT_EQ(trades.size(), 3u);
     EXPECT_EQ(trades.at(0).price, Price{49});
@@ -42,13 +42,13 @@ TEST_F(SweepTest, OneTakerWalksSeveralLevelsCheapestFirst) {
     EXPECT_TRUE(book().is_empty(Side::Sell));
 }
 
-// A sweep stops at the first level it cannot cross, and the remainder rests
-// between the two -- widening the spread rather than jumping it.
+// The remainder rests between the two levels, widening the spread rather than
+// jumping it.
 TEST_F(SweepTest, ASweepStopsAtTheFirstLevelItCannotCross) {
-    rest(1, Side::Sell, 50, 20);
-    rest(2, Side::Sell, 52, 20);
+    ASSERT_TRUE(rest(1, Side::Sell, 50, 20));
+    ASSERT_TRUE(rest(2, Side::Sell, 52, 20));
 
-    const auto trades = submit(3, Side::Buy, 51, 100);
+    const auto trades = submit(3, Side::Buy, 51, 100).trades;
 
     ASSERT_EQ(trades.size(), 1u);
     EXPECT_EQ(trades.front().price, Price{50});
@@ -58,8 +58,8 @@ TEST_F(SweepTest, ASweepStopsAtTheFirstLevelItCannotCross) {
 }
 
 TEST_F(SweepTest, ASweepThatExhaustsALevelPromotesTheNextOne) {
-    rest(1, Side::Sell, 50, 20);
-    rest(2, Side::Sell, 51, 20);
+    ASSERT_TRUE(rest(1, Side::Sell, 50, 20));
+    ASSERT_TRUE(rest(2, Side::Sell, 51, 20));
 
     submit(3, Side::Buy, 50, 20);
 
@@ -69,10 +69,10 @@ TEST_F(SweepTest, ASweepThatExhaustsALevelPromotesTheNextOne) {
 }
 
 TEST_F(SweepTest, ASweepEndingMidLevelLeavesThatMakerInPlace) {
-    rest(1, Side::Sell, 49, 20);
-    rest(2, Side::Sell, 50, 20);
+    ASSERT_TRUE(rest(1, Side::Sell, 49, 20));
+    ASSERT_TRUE(rest(2, Side::Sell, 50, 20));
 
-    const auto trades = submit(3, Side::Buy, 55, 30);
+    const auto trades = submit(3, Side::Buy, 55, 30).trades;
 
     ASSERT_EQ(trades.size(), 2u);
     EXPECT_EQ(trades.at(1).quantity, Quantity{10});
@@ -82,11 +82,11 @@ TEST_F(SweepTest, ASweepEndingMidLevelLeavesThatMakerInPlace) {
 
 // Selling into the bids walks the book downwards, the mirror of a buy sweep.
 TEST_F(SweepTest, ASellSweepWalksTheBidsHighestFirst) {
-    rest(1, Side::Buy, 51, 20);
-    rest(2, Side::Buy, 50, 20);
-    rest(3, Side::Buy, 49, 20);
+    ASSERT_TRUE(rest(1, Side::Buy, 51, 20));
+    ASSERT_TRUE(rest(2, Side::Buy, 50, 20));
+    ASSERT_TRUE(rest(3, Side::Buy, 49, 20));
 
-    const auto trades = submit(4, Side::Sell, 45, 60);
+    const auto trades = submit(4, Side::Sell, 45, 60).trades;
 
     ASSERT_EQ(trades.size(), 3u);
     EXPECT_EQ(trades.at(0).price, Price{51});
@@ -95,10 +95,10 @@ TEST_F(SweepTest, ASellSweepWalksTheBidsHighestFirst) {
 }
 
 TEST_F(SweepTest, ATakerLargerThanTheWholeBookRestsWithWhatIsLeft) {
-    rest(1, Side::Sell, 50, 10);
-    rest(2, Side::Sell, 51, 10);
+    ASSERT_TRUE(rest(1, Side::Sell, 50, 10));
+    ASSERT_TRUE(rest(2, Side::Sell, 51, 10));
 
-    const auto trades = submit(3, Side::Buy, 60, 100);
+    const auto trades = submit(3, Side::Buy, 60, 100).trades;
 
     ASSERT_EQ(trades.size(), 2u);
     EXPECT_TRUE(book().is_empty(Side::Sell));

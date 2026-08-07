@@ -30,6 +30,7 @@ add_executable(ome_tests
         matching/test_no_match.cpp
         matching/test_full_fill.cpp
         matching/test_partial_fill.cpp
+        matching/test_submit_result.cpp
         matching/test_price_time_priority.cpp
         matching/test_sweep.cpp
         matching/test_cancel.cpp
@@ -39,8 +40,6 @@ add_executable(ome_tests
         properties/test_invariants.cpp
         properties/test_differential.cpp
         properties/test_determinism.cpp
-
-        build/test_assertion_mode.cpp
 )
 
 # tests/support/ holds test-only helpers, included as <support/...>.

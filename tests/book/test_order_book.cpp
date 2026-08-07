@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <optional>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -24,9 +25,7 @@ Order ask(std::uint64_t id, std::int64_t price, std::int64_t quantity = 10) {
     return Order{OrderId{id}, Side::Sell, Price{price}, Quantity{quantity}};
 }
 
-// ---------------------------------------------------------------------------
-// Best price and level ordering
-// ---------------------------------------------------------------------------
+// --- Best price and level ordering ------------------------------------------
 
 TEST(OrderBookTest, AnEmptyBookHasNoBestPriceOnEitherSide) {
     const OrderBook book;
@@ -77,7 +76,6 @@ TEST(OrderBookTest, TheBestPriceDoesNotDependOnInsertionOrder) {
     EXPECT_EQ(ascending.best_bid_price(), Price{52});
 }
 
-// The two sides are independent collections; the same price may hold both.
 TEST(OrderBookTest, BothSidesCanHoldTheSamePrice) {
     OrderBook book;
     book.add(bid(1, 50));
@@ -87,9 +85,7 @@ TEST(OrderBookTest, BothSidesCanHoldTheSamePrice) {
     EXPECT_EQ(resting_ids(book, Side::Sell), std::vector{OrderId{2}});
 }
 
-// ---------------------------------------------------------------------------
-// FIFO within a level
-// ---------------------------------------------------------------------------
+// --- FIFO within a level ----------------------------------------------------
 
 TEST(OrderBookTest, OrdersAtOnePriceKeepArrivalOrder) {
     OrderBook book;
@@ -142,9 +138,7 @@ TEST(OrderBookTest, OrdersAtReportsOnlyThatLevelAndCarriesFullState) {
     EXPECT_TRUE(book.orders_at(Side::Buy, Price{99}).empty());
 }
 
-// ---------------------------------------------------------------------------
-// The live-order index
-// ---------------------------------------------------------------------------
+// --- The live-order index ---------------------------------------------------
 
 TEST(OrderBookTest, AddedOrdersAreIndexedOnBothSides) {
     OrderBook book;
@@ -156,16 +150,14 @@ TEST(OrderBookTest, AddedOrdersAreIndexedOnBothSides) {
     EXPECT_FALSE(book.contains(OrderId{3}));
 }
 
-// ---------------------------------------------------------------------------
-// reduce_front
-// ---------------------------------------------------------------------------
+// --- Consuming liquidity from the best order --------------------------------
 
-TEST(OrderBookTest, ReduceFrontLeavesAPartiallyFilledOrderInPlace) {
+TEST(OrderBookTest, ReduceBestLeavesAPartiallyFilledOrderInPlace) {
     OrderBook book;
     book.add(ask(1, 50, 100));
     book.add(ask(2, 50, 100));
 
-    const Quantity remaining = book.reduce_front(Side::Sell, Quantity{40});
+    const auto remaining = book.reduce_best(Side::Sell, Quantity{40});
 
     EXPECT_EQ(remaining, Quantity{60});
     EXPECT_EQ(book.best_order(Side::Sell)->id, OrderId{1});
@@ -173,36 +165,36 @@ TEST(OrderBookTest, ReduceFrontLeavesAPartiallyFilledOrderInPlace) {
     EXPECT_TRUE(book.contains(OrderId{1}));
 }
 
-TEST(OrderBookTest, ReduceFrontRetiresAnOrderItEmpties) {
+TEST(OrderBookTest, ReduceBestRetiresAnOrderItEmpties) {
     OrderBook book;
     book.add(ask(1, 50, 100));
     book.add(ask(2, 50, 100));
 
-    const Quantity remaining = book.reduce_front(Side::Sell, Quantity{100});
+    const auto remaining = book.reduce_best(Side::Sell, Quantity{100});
 
-    EXPECT_TRUE(remaining.is_zero());
+    EXPECT_TRUE(remaining->is_zero());
     EXPECT_FALSE(book.contains(OrderId{1}));
     EXPECT_EQ(resting_ids(book, Side::Sell), std::vector{OrderId{2}});
 }
 
-TEST(OrderBookTest, ReduceFrontRemovesALevelItEmpties) {
+TEST(OrderBookTest, ReduceBestRemovesALevelItEmpties) {
     OrderBook book;
     book.add(ask(1, 50, 100));
     book.add(ask(2, 51, 100));
 
-    book.reduce_front(Side::Sell, Quantity{100});
+    book.reduce_best(Side::Sell, Quantity{100});
 
     EXPECT_TRUE(book.orders_at(Side::Sell, Price{50}).empty());
     EXPECT_EQ(book.level_prices(Side::Sell), std::vector{Price{51}});
     EXPECT_EQ(book.best_ask_price(), Price{51});
 }
 
-TEST(OrderBookTest, ReduceFrontEmptyingTheLastOrderEmptiesTheSide) {
+TEST(OrderBookTest, ReduceBestEmptyingTheLastOrderEmptiesTheSide) {
     OrderBook book;
     book.add(bid(1, 50, 10));
     book.add(ask(2, 51, 10));
 
-    book.reduce_front(Side::Buy, Quantity{10});
+    book.reduce_best(Side::Buy, Quantity{10});
 
     EXPECT_TRUE(book.is_empty(Side::Buy));
     EXPECT_FALSE(book.best_bid_price().has_value());
@@ -215,14 +207,70 @@ TEST(OrderBookTest, SuccessiveReductionsAccumulate) {
     OrderBook book;
     book.add(ask(1, 50, 100));
 
-    EXPECT_EQ(book.reduce_front(Side::Sell, Quantity{30}), Quantity{70});
-    EXPECT_EQ(book.reduce_front(Side::Sell, Quantity{70}), Quantity::zero());
+    EXPECT_EQ(book.reduce_best(Side::Sell, Quantity{30}), Quantity{70});
+    EXPECT_EQ(book.reduce_best(Side::Sell, Quantity{70}), Quantity::zero());
     EXPECT_TRUE(book.is_empty(Side::Sell));
 }
 
-// ---------------------------------------------------------------------------
-// remove
-// ---------------------------------------------------------------------------
+// reduce_best is total, not preconditioned: an empty side answers "nothing"
+// rather than relying on an assertion that a release build compiles out.
+TEST(OrderBookTest, ReduceBestOnAnEmptySideReportsNothing) {
+    OrderBook book;
+    book.add(bid(1, 50, 10));
+
+    EXPECT_FALSE(book.reduce_best(Side::Sell, Quantity{10}).has_value());
+
+    // The populated side is untouched by the miss.
+    EXPECT_EQ(book.best_bid_price(), Price{50});
+    EXPECT_TRUE(book_invariants_hold(book));
+}
+
+// --- Looking up a live order by id -----------------------------------------
+
+TEST(OrderBookTest, FindReportsALiveOrdersPriceAndRemainder) {
+    OrderBook book;
+    book.add(bid(1, 50, 100));
+    book.add(ask(2, 51, 40));
+
+    const auto found = book.find(OrderId{1});
+
+    ASSERT_TRUE(found.has_value());
+    EXPECT_EQ(found->id, OrderId{1});
+    EXPECT_EQ(found->price, Price{50});
+    EXPECT_EQ(found->remaining_quantity, Quantity{100});
+    EXPECT_EQ(book.find(OrderId{2})->remaining_quantity, Quantity{40});
+}
+
+// The remainder must track fills, or the accessor reports a stale number that
+// conservation checks would then trust.
+TEST(OrderBookTest, FindTracksPartialFills) {
+    OrderBook book;
+    book.add(ask(1, 50, 100));
+
+    book.reduce_best(Side::Sell, Quantity{40});
+
+    EXPECT_EQ(book.find(OrderId{1})->remaining_quantity, Quantity{60});
+}
+
+TEST(OrderBookTest, FindReportsNothingForAnIdThatIsNotLive) {
+    OrderBook book;
+    book.add(bid(1, 50, 10));
+
+    EXPECT_FALSE(book.find(OrderId{99}).has_value());
+
+    ASSERT_TRUE(book.remove(OrderId{1}).has_value());
+    EXPECT_FALSE(book.find(OrderId{1}).has_value());
+}
+
+// find() hands back a value, not a handle: there is no route from it back into
+// the book, so it cannot be used to mutate a resting order or outlive one.
+TEST(OrderBookTest, FindReturnsAValueNotAHandle) {
+    static_assert(std::is_same_v<decltype(std::declval<const OrderBook&>().find(OrderId{1})),
+                                 std::optional<RestingOrder>>);
+    SUCCEED();
+}
+
+// --- Withdrawing a resting order --------------------------------------------
 
 TEST(OrderBookTest, RemoveReportsTheQuantityItWithdrew) {
     OrderBook book;
@@ -239,7 +287,7 @@ TEST(OrderBookTest, RemoveReportsTheQuantityItWithdrew) {
 TEST(OrderBookTest, RemoveReportsOnlyTheUnfilledRemainder) {
     OrderBook book;
     book.add(ask(1, 50, 100));
-    book.reduce_front(Side::Sell, Quantity{40});
+    book.reduce_best(Side::Sell, Quantity{40});
 
     EXPECT_EQ(book.remove(OrderId{1}), Quantity{60});
 }
@@ -279,8 +327,6 @@ TEST(OrderBookTest, RemovingTheLastOrderAtALevelRemovesTheLevel) {
     EXPECT_TRUE(book_invariants_hold(book));
 }
 
-// A level emptied and refilled must behave as a fresh one, not resurrect the
-// queue it used to hold.
 TEST(OrderBookTest, ARepopulatedLevelStartsEmpty) {
     OrderBook book;
     book.add(bid(1, 50));
@@ -291,13 +337,10 @@ TEST(OrderBookTest, ARepopulatedLevelStartsEmpty) {
     EXPECT_EQ(resting_ids(book, Side::Buy), std::vector{OrderId{2}});
 }
 
-// ---------------------------------------------------------------------------
-// Value semantics
-// ---------------------------------------------------------------------------
+// --- Value semantics --------------------------------------------------------
 
-// The index holds iterators into the levels, so a copy would leave them
-// pointing into the original (spec 3.2). Moving node-based containers keeps
-// them valid, so moving is allowed and must carry the whole book across.
+// The index holds iterators into the levels, so a copy would leave them pointing
+// into the original. Moving node-based containers keeps them valid.
 TEST(OrderBookTest, TheBookIsMovableButNotCopyable) {
     static_assert(!std::is_copy_constructible_v<OrderBook>);
     static_assert(!std::is_copy_assignable_v<OrderBook>);

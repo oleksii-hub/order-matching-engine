@@ -1,8 +1,8 @@
-#ifndef OME_TESTS_SUPPORT_ENGINE_FIXTURE_HPP
-#define OME_TESTS_SUPPORT_ENGINE_FIXTURE_HPP
+#pragma once
 
 #include <api/order_error.hpp>
 #include <api/order_request.hpp>
+#include <api/submit_result.hpp>
 #include <book/order_book.hpp>
 #include <core/trade.hpp>
 #include <matching/matching_engine.hpp>
@@ -11,16 +11,27 @@
 
 #include <cstdint>
 #include <expected>
-#include <vector>
+#include <utility>
 
 namespace ome::test_support {
 
 inline const char* name_of(OrderError error) {
     switch (error) {
         case OrderError::InvalidQuantity: return "InvalidQuantity";
-        case OrderError::InvalidPrice:    return "InvalidPrice";
-        case OrderError::DuplicateId:     return "DuplicateId";
-        case OrderError::UnknownOrder:    return "UnknownOrder";
+        case OrderError::QuantityOutOfRange: return "QuantityOutOfRange";
+        case OrderError::InvalidPrice: return "InvalidPrice";
+        case OrderError::PriceOutOfRange: return "PriceOutOfRange";
+        case OrderError::DuplicateId: return "DuplicateId";
+        case OrderError::UnknownOrder: return "UnknownOrder";
+    }
+    return "?";
+}
+
+inline const char* name_of(SubmitOutcome outcome) {
+    switch (outcome) {
+        case SubmitOutcome::Rested: return "Rested";
+        case SubmitOutcome::PartiallyFilled: return "PartiallyFilled";
+        case SubmitOutcome::FullyFilled: return "FullyFilled";
     }
     return "?";
 }
@@ -37,29 +48,51 @@ template <typename T>
     }
     if (result.error() != expected) {
         return ::testing::AssertionFailure()
-               << "rejected with " << name_of(result.error()) << ", expected "
-               << name_of(expected);
+               << "rejected with " << name_of(result.error()) << ", expected " << name_of(expected);
     }
     return ::testing::AssertionSuccess();
 }
 
-// Shared setup for the matching scenarios: an engine, its book, and the two
-// submissions every scenario starts from.
+// Shared setup for the matching scenarios: an engine and its book.
 class EngineTest : public ::testing::Test {
 protected:
-    // An order expected to rest untouched.
-    void rest(std::uint64_t id, Side side, std::int64_t price, std::int64_t quantity) {
-        const auto trades = engine.submit(OrderRequest{id, side, price, quantity});
-        ASSERT_TRUE(trades.has_value()) << "order " << id << " was rejected";
-        ASSERT_TRUE(trades->empty()) << "order " << id << " traded, expected it to rest";
+    // Setup for an order that must rest untouched, checked on all three result
+    // fields.
+    //
+    // Returns an AssertionResult rather than asserting internally, and is
+    // [[nodiscard]] so the compiler insists the caller act on it: an ASSERT_*
+    // inside a helper returns from the *helper*, leaving the test to run on a
+    // precondition that was never established.
+    [[nodiscard]] ::testing::AssertionResult rest(std::uint64_t id, Side side, std::int64_t price,
+                                                  std::int64_t quantity) {
+        const auto result = engine.submit(OrderRequest{id, side, price, quantity});
+
+        if (!result) {
+            return ::testing::AssertionFailure()
+                   << "order " << id << " was rejected: " << name_of(result.error());
+        }
+        if (result->outcome() != SubmitOutcome::Rested) {
+            return ::testing::AssertionFailure()
+                   << "order " << id << " came back " << name_of(result->outcome())
+                   << ", expected it to rest untouched";
+        }
+        if (result->resting_quantity.value() != quantity) {
+            return ::testing::AssertionFailure()
+                   << "order " << id << " rests " << result->resting_quantity.value()
+                   << ", expected the whole " << quantity;
+        }
+        return ::testing::AssertionSuccess();
     }
 
-    // An order expected to be accepted; returns whatever it traded.
-    std::vector<Trade> submit(std::uint64_t id, Side side, std::int64_t price,
-                              std::int64_t quantity) {
-        auto trades = engine.submit(OrderRequest{id, side, price, quantity});
-        EXPECT_TRUE(trades.has_value()) << "order " << id << " was rejected";
-        return trades.value_or(std::vector<Trade>{});
+    // An order expected to be accepted; hands back the whole result so a caller
+    // can look at the trades, the outcome, or the remainder.
+    SubmitResult submit(std::uint64_t id, Side side, std::int64_t price, std::int64_t quantity) {
+        auto result = engine.submit(OrderRequest{id, side, price, quantity});
+        if (!result) {
+            ADD_FAILURE() << "order " << id << " was rejected: " << name_of(result.error());
+            return SubmitResult{};
+        }
+        return std::move(*result);
     }
 
     [[nodiscard]] const OrderBook& book() const noexcept {
@@ -70,5 +103,3 @@ protected:
 };
 
 } // namespace ome::test_support
-
-#endif // OME_TESTS_SUPPORT_ENGINE_FIXTURE_HPP

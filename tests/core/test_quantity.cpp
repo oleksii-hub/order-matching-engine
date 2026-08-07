@@ -3,11 +3,10 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
-#include <limits>
 
 // Quantity is a thin wrapper over an integer. Only two things about it are
 // worth a test: the arithmetic the engine actually performs on it, and the
-// guards that fire when that arithmetic would go wrong.
+// guard that fires when that arithmetic would go wrong.
 //
 // Representation -- integer, trivially copyable, not implicitly constructible
 // -- is asserted in quantity.hpp itself. Comparison and assignment are
@@ -16,15 +15,12 @@ namespace {
 
 using namespace ome;
 
-constexpr std::int64_t int64_max = std::numeric_limits<std::int64_t>::max();
-
 // --- Construction -----------------------------------------------------------
 
-TEST(QuantityTest, CarriesItsValueAndReportsSign) {
+TEST(QuantityTest, CarriesItsValue) {
     constexpr auto quantity = Quantity{42};
 
     EXPECT_EQ(quantity.value(), 42);
-    EXPECT_TRUE(quantity.is_positive());
     EXPECT_FALSE(quantity.is_zero());
 }
 
@@ -34,11 +30,39 @@ TEST(QuantityTest, ZeroIsZeroHoweverItIsMade) {
     constexpr Quantity default_constructed;
 
     EXPECT_TRUE(default_constructed.is_zero());
-    EXPECT_FALSE(default_constructed.is_positive());
     EXPECT_EQ(Quantity::zero(), default_constructed);
+    EXPECT_EQ(Quantity::zero().value(), 0);
 }
 
-// --- Subtraction: the operation every fill performs --------------------------
+// No positivity invariant, exactly as Price carries none: a submitted quantity
+// is judged once, at the boundary. Add a guard here and the validator's must go.
+TEST(QuantityTest, NonPositiveValuesAreRepresentable) {
+    EXPECT_EQ(Quantity{0}.value(), 0);
+    EXPECT_EQ(Quantity{-1}.value(), -1);
+}
+
+// --- Subtraction: the only arithmetic the engine performs -------------------
+//
+// There is deliberately no operator+. Every mutation is a fill or a cancel,
+// both reductions, so a type that cannot grow makes "quantity is never created"
+// unrepresentable rather than merely tested.
+
+// Parameterised on T so an absent operator is a substitution failure rather
+// than a hard error: a requires-expression only softens failures that come from
+// template substitution.
+template <typename T>
+concept Addable = requires(T a, T b) { a + b; };
+template <typename T>
+concept CompoundAddable = requires(T a, T b) { a += b; };
+template <typename T>
+concept Subtractable = requires(T a, T b) { a - b; };
+
+TEST(QuantityTest, SubtractsButCannotBeAddedTo) {
+    static_assert(Subtractable<Quantity>, "the concepts below must be able to see an operator");
+    static_assert(!Addable<Quantity>);
+    static_assert(!CompoundAddable<Quantity>);
+    SUCCEED();
+}
 
 TEST(QuantityTest, SubtractionLeavesTheRemainder) {
     constexpr Quantity remaining = Quantity{100} - Quantity{40};
@@ -62,31 +86,12 @@ TEST(QuantityTest, CompoundSubtractionMutatesInPlace) {
     EXPECT_TRUE(remaining.is_zero());
 }
 
-// --- Addition ---------------------------------------------------------------
-//
-// No engine path reaches operator+ today: nothing aggregates quantities, which
-// is what lets spec 3.3 leave MaxQuantity at the type maximum. It is tested
-// because it is public, not because it is used -- if it stays unused, the
-// honest move is to delete it from the interface and delete these two with it.
-
-TEST(QuantityTest, AddsAnotherQuantity) {
-    EXPECT_EQ((Quantity{10} + Quantity{5}).value(), 15);
-}
-
-// A sum that only just fits must still be allowed: the guard exists to catch
-// overflow, not to reject large-but-valid arithmetic.
-TEST(QuantityTest, AddsUpToTheRepresentableMaximum) {
-    const Quantity total = Quantity{int64_max - 1} + Quantity{1};
-
-    EXPECT_EQ(total.value(), int64_max);
-}
-
 // --- Fail-fast on internal invariant violations -----------------------------
 //
-// These pin the *mechanism* rather than a value: a violated internal invariant
-// aborts instead of being silently tolerated (spec 7.1). They apply only where
-// asserts are compiled in -- see the boundary-contract tests for what must hold
-// in a build where they are not.
+// Pins the mechanism, not a value: a violated invariant aborts rather than being
+// tolerated. With no guard in the constructor, operator-= is the only thing
+// standing between the engine and a negative quantity, which is why it checks
+// before subtracting -- the failing case must not itself overflow.
 
 #if OME_ASSERTS_ENABLED
 
@@ -95,24 +100,6 @@ TEST(QuantityDeathTest, SubtractingMoreThanAvailableAborts) {
         {
             auto remaining = Quantity{10};
             remaining -= Quantity{11};
-        },
-        "OME_ASSERT failed");
-}
-
-TEST(QuantityDeathTest, NegativeConstructionAborts) {
-    EXPECT_DEATH(
-        {
-            const Quantity negative{-1};
-            static_cast<void>(negative);
-        },
-        "OME_ASSERT failed");
-}
-
-TEST(QuantityDeathTest, AdditionThatWouldOverflowAborts) {
-    EXPECT_DEATH(
-        {
-            auto total = Quantity{int64_max};
-            total += Quantity{1};
         },
         "OME_ASSERT failed");
 }

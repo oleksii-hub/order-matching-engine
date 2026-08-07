@@ -12,14 +12,14 @@
 
 namespace ome {
 
-std::expected<std::vector<Trade>, OrderError> MatchingEngine::submit(const OrderRequest& order) {
-    const auto validate_result = validate(order);
+std::expected<SubmitResult, OrderError> MatchingEngine::submit(const OrderRequest& order) {
+    const auto validate_result = validate_order_request(order);
     if (!validate_result) {
         return std::unexpected(validate_result.error());
     }
 
     const OrderId id{order.id};
-    if (order_book_.contains(id)) {
+    if (!accepted_ids_.insert(id).second) {
         return std::unexpected(OrderError::DuplicateId);
     }
 
@@ -27,11 +27,11 @@ std::expected<std::vector<Trade>, OrderError> MatchingEngine::submit(const Order
     std::vector<Trade> trades;
     match(internal_order, trades);
 
-    return trades;
+    return SubmitResult{std::move(trades), internal_order.remaining_quantity()};
 }
 
-std::expected<Quantity, OrderError> MatchingEngine::cancel(OrderId order_id) {
-    if (const auto removeResult = order_book_.remove(order_id); removeResult.has_value()) {
+std::expected<Quantity, OrderError> MatchingEngine::cancel(std::uint64_t order_id) {
+    if (const auto removeResult = order_book_.remove(OrderId{order_id}); removeResult.has_value()) {
         return removeResult.value();
     }
 
@@ -44,11 +44,11 @@ void MatchingEngine::match(Order& order, std::vector<Trade>& trades) {
 
     while (!order.is_filled()) {
         const auto resting = order_book_.best_order(opposite_side);
-        if (!resting || !crosses(order.side(), price, resting->price))
+        if (!resting || !crosses(order.side(), price, resting->price)) {
             break;
+        }
 
-        const Quantity quantity =
-            std::min(resting->remaining_quantity, order.remaining_quantity());
+        const Quantity quantity = std::min(resting->remaining_quantity, order.remaining_quantity());
         OME_ASSERT_MSG(!quantity.is_zero(), "zero quantity can cause infinite loop");
 
         Trade trade{.trade_id = TradeId{next_trade_++},
@@ -61,11 +61,12 @@ void MatchingEngine::match(Order& order, std::vector<Trade>& trades) {
         trades.push_back(trade);
 
         order.reduce_quantity(quantity);
-        order_book_.reduce_front(opposite_side, quantity);
+        order_book_.reduce_best(opposite_side, quantity);
     }
 
-    if (!order.is_filled())
+    if (!order.is_filled()) {
         order_book_.add(order);
+    }
 }
 
 } // namespace ome

@@ -1,5 +1,4 @@
-#ifndef OME_TESTS_SUPPORT_BOOK_INVARIANTS_HPP
-#define OME_TESTS_SUPPORT_BOOK_INVARIANTS_HPP
+#pragma once
 
 #include <support/book_view.hpp>
 
@@ -7,11 +6,10 @@
 
 #include <gtest/gtest.h>
 
-// The post-conditions of spec 8 that are checkable from book state alone,
-// without knowing the operation sequence that produced it.
+// The post-conditions checkable from book state alone, without knowing the
+// operation sequence that produced it.
 namespace ome::test_support {
 
-// 8.1 -- best bid < best ask whenever both sides are populated.
 inline ::testing::AssertionResult book_is_not_crossed(const OrderBook& book) {
     const auto bid = book.best_bid_price();
     const auto ask = book.best_ask_price();
@@ -24,11 +22,13 @@ inline ::testing::AssertionResult book_is_not_crossed(const OrderBook& book) {
            << "crossed: best bid " << bid->ticks() << " >= best ask " << ask->ticks();
 }
 
-// 8.2 -- every resting order holds at least one unit.
+// Every resting order holds at least one unit. Compared against zero rather
+// than asking the type: Quantity carries no sign invariant of its own, so this
+// is the one place that states it.
 inline ::testing::AssertionResult resting_quantities_are_positive(const OrderBook& book) {
     for (const Side side : {Side::Buy, Side::Sell}) {
         for (const auto& order : resting_orders(book, side)) {
-            if (!order.remaining_quantity().is_positive()) {
+            if (order.remaining_quantity() <= Quantity::zero()) {
                 return ::testing::AssertionFailure() << "non-positive resting " << describe(order);
             }
         }
@@ -36,8 +36,6 @@ inline ::testing::AssertionResult resting_quantities_are_positive(const OrderBoo
     return ::testing::AssertionSuccess();
 }
 
-// 8.3 -- no empty level is retained, so a reported best price names real
-// liquidity and the level list agrees with is_empty and best_*_price.
 inline ::testing::AssertionResult levels_are_consistent(const OrderBook& book) {
     for (const Side side : {Side::Buy, Side::Sell}) {
         const auto prices = book.level_prices(side);
@@ -95,5 +93,3 @@ inline ::testing::AssertionResult book_invariants_hold(const OrderBook& book) {
 }
 
 } // namespace ome::test_support
-
-#endif // OME_TESTS_SUPPORT_BOOK_INVARIANTS_HPP

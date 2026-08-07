@@ -12,14 +12,27 @@ namespace {
 
 using namespace ome;
 
-TEST(IdentifierTest, DefaultConstructedReportsItselfInvalid) {
-    constexpr OrderId default_constructed;
+// A strong typedef and nothing more. No reserved "invalid" value: absence is
+// spelled std::optional everywhere it occurs, and a sentinel would collide with
+// a client id.
+TEST(IdentifierTest, WrapsItsValueAndComparesByIt) {
+    constexpr OrderId id{42};
 
-    EXPECT_FALSE(default_constructed.is_valid());
-    EXPECT_EQ(default_constructed, OrderId::invalid());
-    EXPECT_EQ(OrderId::invalid().value(), 0u);
-    EXPECT_FALSE(OrderId{0}.is_valid());
-    EXPECT_TRUE(OrderId{1}.is_valid());
+    EXPECT_EQ(id.value(), 42u);
+    EXPECT_EQ(id, OrderId{42});
+    EXPECT_NE(id, OrderId{43});
+}
+
+TEST(IdentifierTest, ZeroIsAnOrdinaryValue) {
+    EXPECT_EQ(OrderId{0}.value(), 0u);
+    EXPECT_NE(OrderId{0}, OrderId{1});
+}
+
+// There is no default id, so a half-built Order or Trade cannot compile.
+TEST(IdentifierTest, HasNoDefaultValue) {
+    static_assert(!std::is_default_constructible_v<OrderId>);
+    static_assert(!std::is_default_constructible_v<TradeId>);
+    SUCCEED();
 }
 
 // The point of the tag parameter: an OrderId must never be silently usable

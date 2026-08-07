@@ -1,4 +1,5 @@
 #include <support/book_view.hpp>
+#include <support/engine_fixture.hpp>
 #include <support/reference_model.hpp>
 #include <support/script.hpp>
 
@@ -8,6 +9,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <variant>
 #include <vector>
 
 // The engine against an independently written one. This is the only test in the
@@ -19,14 +21,14 @@ namespace {
 using namespace ome;
 using namespace ome::test_support;
 
-::testing::AssertionResult reasons_match(OrderError actual, OrderError expected,
-                                         const char* what, std::size_t index) {
+::testing::AssertionResult reasons_match(OrderError actual, OrderError expected, const char* what,
+                                         std::size_t index) {
     if (actual == expected) {
         return ::testing::AssertionSuccess();
     }
-    return ::testing::AssertionFailure() << what << " " << index << ": rejection reason "
-                                         << static_cast<int>(actual) << " vs "
-                                         << static_cast<int>(expected);
+    return ::testing::AssertionFailure()
+           << what << " " << index << ": rejection reason " << static_cast<int>(actual) << " vs "
+           << static_cast<int>(expected);
 }
 
 // Runs a script against both in lockstep, comparing every operation's outcome
@@ -38,13 +40,13 @@ using namespace ome::test_support;
     for (std::size_t index = 0; index < script.size(); ++index) {
         const Operation& operation = script[index];
 
-        if (operation.kind == Operation::Kind::Submit) {
-            const auto actual = engine.submit(operation.request);
-            const auto expected = model.submit(operation.request);
+        if (const auto* request = std::get_if<OrderRequest>(&operation)) {
+            const auto actual = engine.submit(*request);
+            const auto expected = model.submit(*request);
 
             if (actual.has_value() != expected.has_value()) {
                 return ::testing::AssertionFailure()
-                       << "submit " << index << " (id " << operation.request.id << "): engine "
+                       << "submit " << index << " (id " << request->id << "): engine "
                        << (actual ? "accepted" : "rejected") << ", model "
                        << (expected ? "accepted" : "rejected");
             }
@@ -55,17 +57,31 @@ using namespace ome::test_support;
                 }
                 continue;
             }
-            if (const auto r = trades_match(*actual, *expected); !r) {
+            if (const auto r = trades_match(actual->trades, expected->trades); !r) {
                 return ::testing::AssertionFailure() << "submit " << index << ": " << r.message();
             }
+            // The whole result is the contract, so the remainder and outcome
+            // are compared too: an engine with the right trades and the wrong
+            // remainder would otherwise pass.
+            if (actual->resting_quantity != expected->resting_quantity) {
+                return ::testing::AssertionFailure()
+                       << "submit " << index << ": rests " << actual->resting_quantity.value()
+                       << ", model " << expected->resting_quantity.value();
+            }
+            if (actual->outcome() != expected->outcome()) {
+                return ::testing::AssertionFailure()
+                       << "submit " << index << ": outcome " << name_of(actual->outcome())
+                       << ", model " << name_of(expected->outcome());
+            }
         } else {
-            const auto actual = engine.cancel(operation.cancel_id);
-            const auto expected = model.cancel(operation.cancel_id);
+            const auto id = std::get<CancelOp>(operation).id;
+            const auto actual = engine.cancel(id);
+            const auto expected = model.cancel(id);
 
             if (actual.has_value() != expected.has_value()) {
                 return ::testing::AssertionFailure()
-                       << "cancel " << index << " (id " << operation.cancel_id.value()
-                       << "): engine " << (actual ? "accepted" : "rejected") << ", model "
+                       << "cancel " << index << " (id " << id << "): engine "
+                       << (actual ? "accepted" : "rejected") << ", model "
                        << (expected ? "accepted" : "rejected");
             }
             if (!actual) {
@@ -86,8 +102,8 @@ using namespace ome::test_support;
         !r) {
         return r;
     }
-    return orders_match(resting_orders(engine.book(), Side::Sell),
-                        model.resting_orders(Side::Sell), "final asks");
+    return orders_match(resting_orders(engine.book(), Side::Sell), model.resting_orders(Side::Sell),
+                        "final asks");
 }
 
 TEST(DifferentialTest, MixedScript) {

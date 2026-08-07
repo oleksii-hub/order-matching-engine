@@ -1,9 +1,9 @@
-#ifndef ORDER_MATCHING_ENGINE_TRADE_HPP
-#define ORDER_MATCHING_ENGINE_TRADE_HPP
+#pragma once
 
 #include "core/order_id.hpp"
 #include "core/price.hpp"
 #include "core/quantity.hpp"
+#include "core/side.hpp"
 #include "core/trade_id.hpp"
 
 namespace ome {
@@ -18,5 +18,3 @@ struct Trade {
 };
 
 } // namespace ome
-
-#endif //ORDER_MATCHING_ENGINE_TRADE_HPP

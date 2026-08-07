@@ -98,22 +98,29 @@ instrument, not a universal property of limit orders.
 
 ### 3.2 Order id uniqueness
 
-**An order id MUST be unique among live orders.** A submission naming an id that
-already belongs to a live order MUST be rejected as a duplicate (§7). An id is
-released when its order leaves the book — by fill or by cancel — and MAY then be
-reused.
+**An order id MUST be unique for the life of the engine instance.** A submission
+naming an id the engine has already accepted MUST be rejected as a duplicate
+(§7), **whether or not that order is still live**. An id is never released: an
+order that fills or is cancelled leaves the book, but its id stays spent.
 
-The engine keeps no memory of retired ids, and needs none: in v1 the id's only
-consumer is the book's own index, and nothing outside a single `submit` call
-accumulates trades, so no reader can be confused by two orders sharing an id
-over time.
+A *rejected* submission does not spend its id. The id is claimed only once the
+request has passed validation and is about to be matched, so a caller may retry
+a corrected request under the same id.
 
-That stops being true as soon as something does accumulate them — a trade log,
-persistence, a market-data feed, drop-copy reconciliation (all §10). Real venues
-scope client order id uniqueness to a session or trading day for exactly that
-reason. **Upgrade trigger:** the first durable record of a trade. The change is
-to stop releasing ids and reject any id ever accepted; nothing in the matching
-path is affected.
+Scoping uniqueness to *live* orders would be cheaper, and is rejected for two
+reasons. It makes `cancel` ambiguous: once an id can be reused, a client
+cancelling an id in the belief that it names one order can silently remove a
+later order that inherited it. And it fails the moment anything accumulates
+trades — a trade log, persistence, a market-data feed, drop-copy reconciliation
+(all §10) — because two orders sharing an id over time cannot be told apart
+after the fact. Real venues scope client order id uniqueness to a session or
+trading day for exactly these reasons.
+
+The cost is a set of accepted ids that grows for the life of the engine and is
+never pruned. That is accepted for v1: this is an in-process library with no
+session concept, so there is no moment at which pruning would be correct.
+**Upgrade trigger:** the session boundary of §10, which is what would let ids be
+reclaimed at rollover rather than retained forever.
 
 The book's live-order index holds iterators into its price levels, so copying it
 would leave those iterators pointing into the original. An order book (and any
@@ -129,21 +136,26 @@ The engine MUST define, and document as part of its contract, two constants:
 | `MaxPrice`    | Largest accepted limit price.        |
 | `MaxQuantity` | Largest accepted order quantity.     |
 
-`MaxQuantity` MUST be chosen so that **no aggregation the engine performs can
-overflow its integer type** — level totals, per-order cumulative fills, and any
-running volume. The rule to satisfy: `MaxQuantity × (maximum number of live
-orders the engine can hold) MUST fit in the aggregation type`.
+Both MUST be **real bounds, not the maximum of their representation type**. A
+limit equal to the type maximum cannot be exceeded by any value the caller can
+express, which makes the matching rejection reason of §7.2 unreachable and its
+acceptance test in §11 impossible to write.
+
+The rule to satisfy: **`MaxPrice × MaxQuantity` MUST fit in the engine's integer
+type.** That product is an order's notional value — the first quantity a fee,
+risk or margin calculation needs. v1 computes no notional and performs no
+aggregation, so this is not a bound v1's own arithmetic requires; it is chosen
+now so that adding one later cannot overflow and cannot force the published
+limits to be renegotiated with callers.
 
 A concrete instantiation that satisfies this, and which the engine MAY adopt:
-64-bit quantities with `MaxQuantity = 2^32 − 1`. Any realistic live-order count
-is far below 2^31, so every sum stays inside 2^63. Prices need no aggregation, so
-`MaxPrice` may simply be the maximum of the price type's positive range.
+64-bit price and quantity with `MaxQuantity = 2^32 − 1` and `MaxPrice = 2^31 −
+1`. Their product is 9 223 372 030 412 324 865, inside the signed 64-bit range.
 
-If the engine performs no quantity aggregation at all, there is nothing to
-overflow: `MaxQuantity` MAY then be the quantity type's maximum and this rule is
-satisfied trivially. If it does aggregate, it MUST also bound the number of live
-orders it accepts, so that the product above is a real bound and not an
-assumption.
+Separately, an engine that *does* aggregate quantities — level totals, per-order
+cumulative fills, any running volume — MUST also bound the number of live orders
+it accepts, so that `MaxQuantity × (maximum live orders)` is a real bound rather
+than an assumption about how large the book ever gets.
 
 Submissions exceeding either limit are rejected (§7), not clamped, and not
 undefined.
@@ -389,9 +401,11 @@ hold:
 4. **FIFO integrity:** within a price level, resting orders remain in arrival
    order; matching consumes from the front, new rest joins the back, partial
    fills don't reorder.
-5. **Conservation:** for each *submission* — not each id, which §3.2 allows to
-   be reused — executed quantity + remaining (or cancelled) quantity equals its
-   original quantity; no quantity is created or lost. This MUST be checkable
+5. **Conservation:** for each *accepted submission* — a rejected one moves no
+   quantity at all — executed quantity + remaining (or cancelled) quantity
+   equals its original quantity; no quantity is created or lost. Since §3.2
+   spends an id permanently, each accepted submission has exactly one id and the
+   two ways of counting agree. This MUST be checkable
    from outside the engine: the executed quantity
    comes from the reported trades, the resting remainder from the submit result
    (§4.1) or inspection (§6), and the cancelled quantity from the cancel result
@@ -415,8 +429,13 @@ properties a reviewer would check that no functional test can catch.
 
 - Implemented in **modern C++** (C++20 or later).
 - **No floating-point** for price, quantity, or any monetary value.
-- **No exceptions** (§7.1). The engine MUST remain correct when built with
-  exceptions disabled.
+- **No exceptions** (§7.1). The engine neither throws nor catches, and its
+  correctness MUST NOT depend on stack unwinding — no operation may need a
+  rollback that only an exception could perform. A compile-only build with
+  exceptions disabled MUST verify this. Note that disabling them does not stop
+  the standard containers throwing; it turns an allocation failure into
+  termination, which is what §7.1 already specifies. The library MUST NOT
+  impose that flag on consumers, who may build either way.
 - Compiles **warning-clean at a high warning level**, with warnings treated as
   errors in the project's own build.
 - MUST run clean under **AddressSanitizer** and **UndefinedBehaviorSanitizer**,

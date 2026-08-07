@@ -22,10 +22,6 @@ TEST(PriceTest, StoresTicksVerbatim) {
     EXPECT_EQ(price.ticks(), 4250);
 }
 
-// Price deliberately carries *no* positivity invariant. Each validation rule
-// belongs in exactly one place, and for price that place is the validator at
-// the boundary (spec 7.3). This pins the division of responsibility -- if a
-// guard is ever added here, the one in the validator must go.
 TEST(PriceTest, NonPositiveTicksAreRepresentable) {
     EXPECT_EQ(Price{0}.ticks(), 0);
     EXPECT_EQ(Price{-1}.ticks(), -1);
@@ -40,9 +36,6 @@ TEST(PriceTest, ComparesByTickValue) {
     EXPECT_NE(lower, higher);
 }
 
-// The book stores bids in std::greater<> order and asks in std::less<> order,
-// both with a transparent comparator. Both must work on Price directly, or
-// "best bid" and "best ask" name the wrong end of the book.
 TEST(PriceTest, WorksAsAnAscendingMapKey) {
     const std::map<Price, int, std::less<>> asks{{Price{52}, 3}, {Price{50}, 1}, {Price{51}, 2}};
 

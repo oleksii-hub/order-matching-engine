@@ -77,6 +77,12 @@ option(OME_BUILD_TESTS "Build tests" ON)
 option(OME_ENABLE_WARNINGS "Enable compiler warnings" ON)
 option(OME_ENABLE_SANITIZERS "Enable sanitizers in supported builds" OFF)
 
+# Off by default on purpose. -Werror in the default build means a newer compiler
+# can break the build for someone who changed nothing -- a warning that is not
+# their bug. Strict warnings always, fatal warnings only where the project
+# controls the toolchain: the `ci` preset turns this on.
+option(OME_WARNINGS_AS_ERRORS "Treat warnings as errors (intended for CI)" OFF)
+
 # ---------------------------------------------------------------------------
 # Assertions
 #
@@ -173,18 +179,28 @@ if (OME_ENABLE_WARNINGS)
             /w14928             # illegal copy-initialization
             >
     )
+
+    if (OME_WARNINGS_AS_ERRORS)
+        target_compile_options(ome_warnings
+                INTERFACE
+                $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Werror>
+                $<$<CXX_COMPILER_ID:MSVC>:/WX>
+        )
+        message(STATUS "OME: warnings are errors.")
+    endif ()
 endif ()
 
 # ---------------------------------------------------------------------------
 # Library
 # ---------------------------------------------------------------------------
-add_library(ome_core
+set(OME_CORE_SOURCES
         src/book/order_book.cpp
         src/matching/matching_engine.cpp
         src/book/price_level.cpp
         src/validation/order_validator.cpp
-        src/core/resting_order.hpp
 )
+
+add_library(ome_core ${OME_CORE_SOURCES})
 
 add_library(ome::core ALIAS ome_core)
 
@@ -214,6 +230,35 @@ target_link_libraries(ome_core
         PRIVATE
         ome::warnings
 )
+
+# ---------------------------------------------------------------------------
+# No-exceptions conformance (spec 9.1)
+#
+# The requirement is that the engine's correctness never depends on unwinding:
+# it neither throws nor catches, and no operation needs a rollback that only an
+# exception could trigger. This target proves it by compiling the same sources
+# with -fno-exceptions. It is compile-only -- an OBJECT library, never linked,
+# never run -- so it costs four small translation units and nothing else.
+#
+# Deliberately a *separate* target: ome_core itself is built with the toolchain
+# defaults, because whether exceptions are enabled is the consumer's decision
+# and a library has no business forcing the flag on them.
+#
+# Skipped on MSVC, where disabling exceptions means removing /EHsc from the
+# default flags rather than adding one -- not worth the fragility here.
+# ---------------------------------------------------------------------------
+if (CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
+    add_library(ome_core_noexcept OBJECT ${OME_CORE_SOURCES})
+
+    target_compile_features(ome_core_noexcept PRIVATE cxx_std_23)
+    target_include_directories(ome_core_noexcept PRIVATE ${PROJECT_SOURCE_DIR}/src)
+    target_compile_options(ome_core_noexcept PRIVATE -fno-exceptions)
+    target_link_libraries(ome_core_noexcept PRIVATE ome::warnings)
+
+    if (OME_FORCE_ASSERTS)
+        target_compile_definitions(ome_core_noexcept PRIVATE OME_FORCE_ASSERTS)
+    endif ()
+endif ()
 
 if (OME_BUILD_TESTS)
     enable_testing()

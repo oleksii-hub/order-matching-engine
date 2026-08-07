@@ -1,15 +1,14 @@
-#ifndef ORDER_MATCHING_ENGINE_ORDER_ERROR_HPP
-#define ORDER_MATCHING_ENGINE_ORDER_ERROR_HPP
+#pragma once
 
 namespace ome {
 
 enum class OrderError {
     InvalidQuantity,
+    QuantityOutOfRange,
     InvalidPrice,
+    PriceOutOfRange,
     DuplicateId,
     UnknownOrder
 };
 
 } // namespace ome
-
-#endif // ORDER_MATCHING_ENGINE_ORDER_ERROR_HPP

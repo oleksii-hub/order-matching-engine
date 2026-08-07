@@ -13,7 +13,7 @@ using namespace ome::test_support;
 using NoMatchTest = EngineTest;
 
 TEST_F(NoMatchTest, BuyOnAnEmptyBookRests) {
-    rest(1, Side::Buy, 50, 100);
+    ASSERT_TRUE(rest(1, Side::Buy, 50, 100));
 
     EXPECT_EQ(book().best_bid_price(), Price{50});
     EXPECT_TRUE(book().is_empty(Side::Sell));
@@ -25,7 +25,7 @@ TEST_F(NoMatchTest, BuyOnAnEmptyBookRests) {
 }
 
 TEST_F(NoMatchTest, SellOnAnEmptyBookRests) {
-    rest(1, Side::Sell, 50, 100);
+    ASSERT_TRUE(rest(1, Side::Sell, 50, 100));
 
     EXPECT_EQ(book().best_ask_price(), Price{50});
     EXPECT_TRUE(book().is_empty(Side::Buy));
@@ -33,8 +33,8 @@ TEST_F(NoMatchTest, SellOnAnEmptyBookRests) {
 }
 
 TEST_F(NoMatchTest, BidBelowAskLeavesBothResting) {
-    rest(1, Side::Sell, 51, 1);
-    rest(2, Side::Buy, 50, 1);
+    ASSERT_TRUE(rest(1, Side::Sell, 51, 1));
+    ASSERT_TRUE(rest(2, Side::Buy, 50, 1));
 
     EXPECT_EQ(book().best_bid_price(), Price{50});
     EXPECT_EQ(book().best_ask_price(), Price{51});
@@ -42,27 +42,27 @@ TEST_F(NoMatchTest, BidBelowAskLeavesBothResting) {
 
 // The boundary case: equal prices cross rather than resting side by side.
 TEST_F(NoMatchTest, BidEqualToAskCrosses) {
-    rest(1, Side::Sell, 50, 1);
+    ASSERT_TRUE(rest(1, Side::Sell, 50, 1));
 
-    const auto trades = submit(2, Side::Buy, 50, 1);
+    const auto trades = submit(2, Side::Buy, 50, 1).trades;
 
     ASSERT_EQ(trades.size(), 1u);
     EXPECT_EQ(trades.front().price, Price{50});
 }
 
 TEST_F(NoMatchTest, SeveralLevelsOnEachSideCoexistWhenTheSpreadIsPositive) {
-    rest(1, Side::Buy, 48, 1);
-    rest(2, Side::Buy, 49, 1);
-    rest(3, Side::Sell, 51, 1);
-    rest(4, Side::Sell, 52, 1);
+    ASSERT_TRUE(rest(1, Side::Buy, 48, 1));
+    ASSERT_TRUE(rest(2, Side::Buy, 49, 1));
+    ASSERT_TRUE(rest(3, Side::Sell, 51, 1));
+    ASSERT_TRUE(rest(4, Side::Sell, 52, 1));
 
     EXPECT_EQ(resting_ids(book(), Side::Buy), (std::vector{OrderId{2}, OrderId{1}}));
     EXPECT_EQ(resting_ids(book(), Side::Sell), (std::vector{OrderId{3}, OrderId{4}}));
 }
 
 TEST_F(NoMatchTest, AnOrderNeverMatchesItsOwnSide) {
-    rest(1, Side::Buy, 50, 100);
-    rest(2, Side::Buy, 50, 100);
+    ASSERT_TRUE(rest(1, Side::Buy, 50, 100));
+    ASSERT_TRUE(rest(2, Side::Buy, 50, 100));
 
     EXPECT_EQ(resting_quantity(book(), Side::Buy), 200);
 }

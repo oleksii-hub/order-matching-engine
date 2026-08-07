@@ -1,8 +1,7 @@
-#ifndef ORDER_MATCHING_ENGINE_ORDER_REQUEST_HPP
-#define ORDER_MATCHING_ENGINE_ORDER_REQUEST_HPP
+#pragma once
 
-#include <cstdint>
 #include "core/side.hpp"
+#include <cstdint>
 
 namespace ome {
 
@@ -14,5 +13,3 @@ struct OrderRequest {
 };
 
 } // namespace ome
-
-#endif //ORDER_MATCHING_ENGINE_ORDER_REQUEST_HPP

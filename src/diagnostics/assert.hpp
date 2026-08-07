@@ -1,5 +1,4 @@
-#ifndef ORDER_MATCHING_ENGINE_ASSERT_HPP
-#define ORDER_MATCHING_ENGINE_ASSERT_HPP
+#pragma once
 
 #include <cstdio>
 #include <cstdlib>
@@ -13,25 +12,22 @@
 //   (otherwise)          -- on
 //
 #if defined(OME_DISABLE_ASSERTS) && defined(OME_FORCE_ASSERTS)
-  #error "OME_DISABLE_ASSERTS and OME_FORCE_ASSERTS are mutually exclusive"
+#error "OME_DISABLE_ASSERTS and OME_FORCE_ASSERTS are mutually exclusive"
 #endif
 
 #if defined(OME_DISABLE_ASSERTS)
-  #define OME_ASSERTS_ENABLED 0
+#define OME_ASSERTS_ENABLED 0
 #elif defined(OME_FORCE_ASSERTS)
-  #define OME_ASSERTS_ENABLED 1
+#define OME_ASSERTS_ENABLED 1
 #elif defined(NDEBUG)
-  #define OME_ASSERTS_ENABLED 0
+#define OME_ASSERTS_ENABLED 0
 #else
-  #define OME_ASSERTS_ENABLED 1
+#define OME_ASSERTS_ENABLED 1
 #endif
 
 namespace ome::detail {
 
-[[noreturn]] inline void assert_fail(const char* expr,
-                                     const char* msg,
-                                     const char* file,
-                                     int         line,
+[[noreturn]] inline void assert_fail(const char* expr, const char* msg, const char* file, int line,
                                      const char* func) noexcept {
     std::fprintf(stderr,
                  "OME_ASSERT failed\n"
@@ -47,10 +43,8 @@ namespace ome::detail {
 
 #if OME_ASSERTS_ENABLED
 
-#define OME_ASSERT_MSG(cond, msg)                                              \
-      ((cond) ? (void)0                                                        \
-              : ::ome::detail::assert_fail(#cond, (msg),                       \
-                                           __FILE__, __LINE__, __func__))
+#define OME_ASSERT_MSG(cond, msg)                                                                  \
+    ((cond) ? (void)0 : ::ome::detail::assert_fail(#cond, (msg), __FILE__, __LINE__, __func__))
 
 #define OME_ASSERT(cond) OME_ASSERT_MSG((cond), nullptr)
 
@@ -59,8 +53,6 @@ namespace ome::detail {
 // Release: don't *evaluate*, but keep `cond` compiled so a stale assert
 // (e.g. one referencing a renamed variable) still fails the build.
 #define OME_ASSERT_MSG(cond, msg) ((void)sizeof((cond) ? 1 : 0))
-#define OME_ASSERT(cond)          ((void)sizeof((cond) ? 1 : 0))
+#define OME_ASSERT(cond) ((void)sizeof((cond) ? 1 : 0))
 
 #endif
-
-#endif // ORDER_MATCHING_ENGINE_ASSERT_HPP
