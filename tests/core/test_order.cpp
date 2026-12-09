@@ -19,7 +19,7 @@ Order make_order(std::int64_t quantity = 100) {
 TEST(OrderTest, ConstructionExposesEveryField) {
     const Order order{OrderId{7}, Side::Sell, Price{4250}, Quantity{30}};
 
-    EXPECT_EQ(order.order_id(), OrderId{7});
+    EXPECT_EQ(order.id(), OrderId{7});
     EXPECT_EQ(order.side(), Side::Sell);
     EXPECT_EQ(order.price(), Price{4250});
     EXPECT_EQ(order.original_quantity(), Quantity{30});
@@ -64,7 +64,7 @@ TEST(OrderTest, FillsDoNotChangeIdSideOrPrice) {
 
     order.reduce_quantity(Quantity{40});
 
-    EXPECT_EQ(order.order_id(), OrderId{9});
+    EXPECT_EQ(order.id(), OrderId{9});
     EXPECT_EQ(order.side(), Side::Sell);
     EXPECT_EQ(order.price(), Price{4250});
 }
@@ -77,7 +77,7 @@ TEST(OrderTest, CopyPreservesPartialFillState) {
 
     const Order copy = original;
 
-    EXPECT_EQ(copy.order_id(), original.order_id());
+    EXPECT_EQ(copy.id(), original.id());
     EXPECT_EQ(copy.original_quantity(), Quantity{100});
     EXPECT_EQ(copy.remaining_quantity(), Quantity{60});
 }

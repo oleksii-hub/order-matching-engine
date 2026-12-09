@@ -30,7 +30,7 @@ inline std::vector<Order> resting_orders(const OrderBook& book, Side side) {
 inline std::vector<OrderId> resting_ids(const OrderBook& book, Side side) {
     std::vector<OrderId> ids;
     for (const auto& order : resting_orders(book, side)) {
-        ids.push_back(order.order_id());
+        ids.push_back(order.id());
     }
     return ids;
 }
@@ -38,7 +38,7 @@ inline std::vector<OrderId> resting_ids(const OrderBook& book, Side side) {
 inline std::optional<Order> find_resting(const OrderBook& book, OrderId id) {
     for (const Side side : {Side::Buy, Side::Sell}) {
         for (const auto& order : resting_orders(book, side)) {
-            if (order.order_id() == id) {
+            if (order.id() == id) {
                 return order;
             }
         }
@@ -60,8 +60,7 @@ inline std::int64_t resting_quantity(const OrderBook& book) {
 
 inline std::string describe(const Order& order) {
     std::ostringstream out;
-    out << "{id=" << order.order_id().value()
-        << " side=" << (order.side() == Side::Buy ? "Buy" : "Sell")
+    out << "{id=" << order.id().value() << " side=" << (order.side() == Side::Buy ? "Buy" : "Sell")
         << " price=" << order.price().ticks() << " remaining=" << order.remaining_quantity().value()
         << " original=" << order.original_quantity().value() << "}";
     return out.str();
@@ -87,7 +86,7 @@ inline ::testing::AssertionResult orders_match(const std::vector<Order>& actual,
     for (std::size_t i = 0; i < actual.size(); ++i) {
         const Order& a = actual[i];
         const Order& b = expected[i];
-        if (a.order_id() != b.order_id() || a.side() != b.side() || a.price() != b.price() ||
+        if (a.id() != b.id() || a.side() != b.side() || a.price() != b.price() ||
             a.remaining_quantity() != b.remaining_quantity() ||
             a.original_quantity() != b.original_quantity()) {
             return ::testing::AssertionFailure()

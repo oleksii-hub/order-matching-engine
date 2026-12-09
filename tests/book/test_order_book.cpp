@@ -266,7 +266,7 @@ TEST(OrderBookTest, FindReportsNothingForAnIdThatIsNotLive) {
 // the book, so it cannot be used to mutate a resting order or outlive one.
 TEST(OrderBookTest, FindReturnsAValueNotAHandle) {
     static_assert(std::is_same_v<decltype(std::declval<const OrderBook&>().find(OrderId{1})),
-                                 std::optional<RestingOrder>>);
+                                 std::optional<OrderSnapshot>>);
     SUCCEED();
 }
 

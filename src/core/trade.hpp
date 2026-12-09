@@ -15,6 +15,8 @@ struct Trade {
     Side aggressor_side;
     Price price;
     Quantity quantity;
+
+    friend bool operator==(const Trade&, const Trade&) = default;
 };
 
 } // namespace ome

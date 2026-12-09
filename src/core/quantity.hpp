@@ -1,6 +1,7 @@
 #pragma once
 
 #include "diagnostics/assert.hpp"
+
 #include <compare>
 #include <cstdint>
 #include <type_traits>
@@ -15,7 +16,7 @@ public:
 
     explicit constexpr Quantity(std::int64_t v) noexcept : value_(v) {}
 
-    static constexpr Quantity zero() noexcept {
+    [[nodiscard]] static constexpr Quantity zero() noexcept {
         return {};
     }
 

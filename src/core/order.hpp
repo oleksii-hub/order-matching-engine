@@ -9,15 +9,15 @@ namespace ome {
 
 class Order {
 public:
-    Order(OrderId id, Side side, Price price, Quantity quantity)
+    constexpr Order(OrderId id, Side side, Price price, Quantity quantity) noexcept
         : id_(id), side_(side), price_(price), original_quantity_(quantity),
           remaining_quantity_(quantity) {}
 
-    void reduce_quantity(const Quantity quantity) noexcept {
+    constexpr void reduce_quantity(const Quantity quantity) noexcept {
         remaining_quantity_ -= quantity;
     }
 
-    [[nodiscard]] constexpr OrderId order_id() const noexcept {
+    [[nodiscard]] constexpr OrderId id() const noexcept {
         return id_;
     }
 

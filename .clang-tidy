@@ -1,0 +1,78 @@
+# Disabled on purpose:
+#   modernize-use-trailing-return-type  -- a style, not a defect
+#   readability-identifier-length, *-magic-numbers -- noise on domain code
+#   *-non-private-member-variables-in-classes -- plain aggregates are deliberate
+#   portability-avoid-pragma-once -- every supported compiler implements it
+#   misc-include-cleaner -- a .cpp may rely on its own header's includes; header
+#                           self-containment is checked by the CI headers job
+#   bugprone-std-namespace-modification -- flags the std::hash specialization,
+#                           which the standard permits for program-defined types
+#   bugprone-invalid-enum-default-initialization -- a zero enum is deliberately
+#                           invalid, so an unset request field is rejected
+#   readability-named-parameter -- the passkey parameter is unnamed by idiom
+#   cppcoreguidelines-pro-type-member-init -- false positive on aggregates whose
+#                           members have no default constructor
+#   cppcoreguidelines-pro-type-vararg, modernize-use-std-print -- the assertion
+#                           handler uses fprintf so it does not pull <format>
+#                           into every translation unit
+#   readability-use-concise-preprocessor-directives -- #elifdef needs MSVC 19.40
+#                           (VS 2022 17.10), above the minimum the README states
+Checks: >
+  -*,
+  bugprone-*,
+  clang-analyzer-*,
+  cppcoreguidelines-*,
+  misc-*,
+  modernize-*,
+  performance-*,
+  portability-*,
+  readability-*,
+  -modernize-use-trailing-return-type,
+  -readability-identifier-length,
+  -readability-magic-numbers,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -misc-non-private-member-variables-in-classes,
+  -cppcoreguidelines-non-private-member-variables-in-classes,
+  -portability-avoid-pragma-once,
+  -misc-include-cleaner,
+  -bugprone-std-namespace-modification,
+  -bugprone-invalid-enum-default-initialization,
+  -readability-named-parameter,
+  -cppcoreguidelines-pro-type-member-init,
+  -cppcoreguidelines-pro-type-vararg,
+  -modernize-use-std-print,
+  -readability-use-concise-preprocessor-directives
+
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*[/\\]src[/\\].*'
+
+CheckOptions:
+  # Allocation failure is fatal by design, so the standard library's
+  # allocation-class exceptions may "escape" a noexcept function.
+  bugprone-exception-escape.IgnoredExceptions: 'bad_alloc,bad_array_new_length,length_error'
+  cppcoreguidelines-macro-usage.AllowedRegexp: '^OME_'
+  readability-implicit-bool-conversion.AllowPointerConditions: true
+  # Debug-mode standard library iterators are not trivially copyable; they are
+  # still meant to be passed by value.
+  performance-unnecessary-value-param.AllowedTypes: 'iterator$'
+
+  readability-identifier-naming.NamespaceCase: lower_case
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.EnumConstantCase: CamelCase
+  readability-identifier-naming.ConceptCase: CamelCase
+  readability-identifier-naming.TypeAliasCase: CamelCase
+  # Standard-library member type names, kept for container conformance.
+  readability-identifier-naming.TypeAliasIgnoredRegexp: '^(value_type|iterator|const_iterator)$'
+  readability-identifier-naming.TemplateParameterCase: CamelCase
+  readability-identifier-naming.FunctionCase: lower_case
+  readability-identifier-naming.MethodCase: lower_case
+  readability-identifier-naming.ParameterCase: lower_case
+  readability-identifier-naming.VariableCase: lower_case
+  readability-identifier-naming.PublicMemberCase: lower_case
+  readability-identifier-naming.PrivateMemberCase: lower_case
+  readability-identifier-naming.PrivateMemberSuffix: '_'
+  readability-identifier-naming.GlobalConstantCase: CamelCase
+  readability-identifier-naming.MacroDefinitionCase: UPPER_CASE
+  readability-identifier-naming.MacroDefinitionPrefix: 'OME_'

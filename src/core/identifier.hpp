@@ -11,6 +11,7 @@ public:
     using value_type = ValueType;
 
     Identifier() = delete;
+
     explicit constexpr Identifier(ValueType id) noexcept : value_(id) {}
 
     [[nodiscard]] constexpr ValueType value() const noexcept {

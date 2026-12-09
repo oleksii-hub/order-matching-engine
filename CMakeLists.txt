@@ -155,10 +155,32 @@ if (OME_ENABLE_WARNINGS)
             -Wconversion
             -Wsign-conversion
             -Wshadow
+            -Wundef                 # a misspelled macro in #if silently evaluates to 0
+            -Wold-style-cast        # C casts bypass the strong types without a trace
+            -Wcast-qual
+            -Wimplicit-fallthrough
+            -Wformat=2
+            -Wnon-virtual-dtor
+            -Woverloaded-virtual
+            >
+            # The same two checks are spelled differently by each compiler:
+            # plain -Wcast-align is a no-op on x86 under GCC, and Clang's
+            # -Wmissing-declarations is an unrelated warning.
+            $<$<CXX_COMPILER_ID:GNU>:
+            -Wcast-align=strict
+            -Wmissing-declarations  # a helper that is neither declared nor file-local
+            -Wduplicated-cond
+            -Wduplicated-branches
+            -Wlogical-op
+            >
+            $<$<CXX_COMPILER_ID:Clang,AppleClang>:
+            -Wcast-align
+            -Wmissing-prototypes    # a helper that is neither declared nor file-local
             >
             $<$<CXX_COMPILER_ID:MSVC>:
             /W4
             /permissive-        # enforce standards conformance
+            /w14062             # enumerator not handled in a switch
             /w14242             # conversion, possible loss of data
             /w14244             # conversion from 'type1' to 'type2'
             /w14254             # smaller bit-field type conversion
@@ -197,7 +219,6 @@ endif ()
 set(OME_CORE_SOURCES
         src/book/order_book.cpp
         src/matching/matching_engine.cpp
-        src/book/price_level.cpp
         src/validation/order_validator.cpp
 )
 
@@ -232,21 +253,30 @@ target_link_libraries(ome_core
         ome::warnings
 )
 
+# Read-only book views for tests and diagnostics. Separate from ome_core so
+# core can never depend on it; keep its functions out-of-line.
+add_library(ome_inspection
+        src/inspection/book_inspection.cpp
+)
+
+add_library(ome::inspection ALIAS ome_inspection)
+
+target_link_libraries(ome_inspection
+        PUBLIC
+        ome::core
+        PRIVATE
+        ome::warnings
+)
+
 # ---------------------------------------------------------------------------
-# No-exceptions conformance (spec 9.1)
+# No-exceptions conformance
 #
-# The requirement is that the engine's correctness never depends on unwinding:
-# it neither throws nor catches, and no operation needs a rollback that only an
-# exception could trigger. This target proves it by compiling the same sources
-# with -fno-exceptions. It is compile-only -- an OBJECT library, never linked,
-# never run -- so it costs four small translation units and nothing else.
+# The engine never throws, catches or relies on unwinding. This compile-only
+# OBJECT target proves it by building ome_core's sources with -fno-exceptions.
 #
-# Deliberately a *separate* target: ome_core itself is built with the toolchain
-# defaults, because whether exceptions are enabled is the consumer's decision
-# and a library has no business forcing the flag on them.
-#
-# Skipped on MSVC, where disabling exceptions means removing /EHsc from the
-# default flags rather than adding one -- not worth the fragility here.
+# A separate target, because whether exceptions are enabled is the consumer's
+# choice, not the library's. Skipped on MSVC, where it would mean stripping
+# /EHsc from the default flags.
 # ---------------------------------------------------------------------------
 if (CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
     add_library(ome_core_noexcept OBJECT ${OME_CORE_SOURCES})

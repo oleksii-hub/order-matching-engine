@@ -159,7 +159,7 @@ public:
                 std::optional<std::uint64_t> previous;
 
                 for (const Order& order : book.orders_at(side, price)) {
-                    const auto it = sequence_.find(order.order_id());
+                    const auto it = sequence_.find(order.id());
 
                     if (it == sequence_.end()) {
                         return ::testing::AssertionFailure()

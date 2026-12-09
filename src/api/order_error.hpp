@@ -1,13 +1,25 @@
 #pragma once
 
+#include <cstdint>
+
 namespace ome {
 
-enum class OrderError {
+// In precedence order: a request that breaks several rules is rejected with the
+// first. UnknownOrder is cancel-only and sits outside that order.
+enum class OrderError : std::uint8_t {
+    DuplicateId,
+    UnknownOriginalOrder,
+    InvalidSide,
+    InvalidOrderTypeTimeInForce,
+    LimitOrderRequiresPrice,
+    MarketOrderCarriesPrice,
     InvalidQuantity,
     QuantityOutOfRange,
     InvalidPrice,
     PriceOutOfRange,
-    DuplicateId,
+    SideChangeOnReplace,
+    ReplaceQuantityBelowExecuted,
+    LiveOrdersLimitExceeded,
     UnknownOrder
 };
 

@@ -9,6 +9,11 @@ AccessModifierOffset: -4
 
 BreakBeforeBraces: Attach
 AllowShortFunctionsOnASingleLine: Empty
+SeparateDefinitionBlocks: Always
+
+# [[nodiscard]] and friends stay on the declaration's line, as part of its
+# signature. Without this (the default is Leave) both layouts pass the check.
+BreakAfterAttributes: Never
 AllowShortIfStatementsOnASingleLine: Never
 AllowShortLoopsOnASingleLine: false
 

@@ -39,7 +39,7 @@ TEST(PriceLevelTest, AddedOrdersQueueInArrivalOrder) {
 
     EXPECT_FALSE(level.empty());
     EXPECT_EQ(ids(level), (std::vector{OrderId{1}, OrderId{3}, OrderId{2}}));
-    EXPECT_EQ(level.front().order_id(), OrderId{1});
+    EXPECT_EQ(level.front().id(), OrderId{1});
 }
 
 TEST(PriceLevelTest, AddReturnsAnIteratorToTheOrderItQueued) {
@@ -47,7 +47,7 @@ TEST(PriceLevelTest, AddReturnsAnIteratorToTheOrderItQueued) {
     level.add(order(1));
     const auto it = level.add(order(2));
 
-    EXPECT_EQ(it->order_id(), OrderId{2});
+    EXPECT_EQ(it->id(), OrderId{2});
 }
 
 TEST(PriceLevelTest, PopFrontRemovesTheEarliestArrival) {
@@ -58,7 +58,7 @@ TEST(PriceLevelTest, PopFrontRemovesTheEarliestArrival) {
     level.pop_front();
 
     EXPECT_EQ(ids(level), std::vector{OrderId{2}});
-    EXPECT_EQ(level.front().order_id(), OrderId{2});
+    EXPECT_EQ(level.front().id(), OrderId{2});
 }
 
 TEST(PriceLevelTest, PoppingTheOnlyOrderEmptiesTheLevel) {
@@ -90,8 +90,8 @@ TEST(PriceLevelTest, EraseLeavesOtherIteratorsValid) {
 
     level.erase(middle);
 
-    EXPECT_EQ(first->order_id(), OrderId{1});
-    EXPECT_EQ(level.front().order_id(), OrderId{1});
+    EXPECT_EQ(first->id(), OrderId{1});
+    EXPECT_EQ(level.front().id(), OrderId{1});
 }
 
 // The level stores orders by value, so mutating through front() changes what is

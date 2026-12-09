@@ -34,7 +34,7 @@ jobs:
         preset: [ci, debug, release-noassert]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install toolchain
         run: |
@@ -45,7 +45,7 @@ jobs:
       # pinned archive URL in tests/CMakeLists.txt, so the key changes exactly
       # when the dependency does.
       - name: Cache GoogleTest
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ github.workspace }}/.deps
           key: deps-${{ runner.os }}-${{ hashFiles('tests/CMakeLists.txt') }}
@@ -65,21 +65,55 @@ jobs:
 
   # Formatting is a separate job on purpose: it needs no compiler, finishes in
   # seconds, and a formatting failure should never be confused with a broken
-  # build. The version is pinned -- clang-format's output drifts between major
-  # releases, so an unpinned check fails on a runner-image bump.
+  # build. The version comes from requirements-dev.txt, the same pin developers
+  # install, because clang-format's output drifts between releases.
   format:
     name: clang-format
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
 
       - name: Install clang-format
-        run: sudo apt-get update && sudo apt-get install -y clang-format-18
+        run: pip install clang-format -c requirements-dev.txt
 
       - name: Check formatting
         run: |
           find src tests \( -name '*.hpp' -o -name '*.cpp' \) -print0 \
-            | xargs -0 -r clang-format-18 --dry-run --Werror
+            | xargs -0 -r clang-format --dry-run --Werror
+
+  # Static analysis over src/. Pinned through requirements-dev.txt for the same
+  # reason as clang-format: findings change between versions. Tests are not
+  # built, so configuring needs no GoogleTest download.
+  clang-tidy:
+    name: clang-tidy
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-14 ninja-build
+          pip install clang-tidy -c requirements-dev.txt
+
+      - name: Configure
+        env:
+          CXX: g++-14
+        run: cmake --preset debug -DOME_BUILD_TESTS=OFF
+
+      - name: Run clang-tidy
+        run: |
+          find src -name '*.cpp' -print0 \
+            | xargs -0 -r clang-tidy -p build/debug --quiet \
+                --extra-arg=-Wno-unknown-warning-option
 
   # Every public header must compile on its own. A formatter orders includes but
   # never notices a missing one, so this is the check that catches a header
@@ -89,7 +123,7 @@ jobs:
     name: self-contained headers
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install toolchain
         run: sudo apt-get update && sudo apt-get install -y g++-14

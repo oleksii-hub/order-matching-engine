@@ -76,7 +76,7 @@ inline ::testing::AssertionResult levels_are_consistent(const OrderBook& book) {
 inline ::testing::AssertionResult index_matches_levels(const OrderBook& book) {
     for (const Side side : {Side::Buy, Side::Sell}) {
         for (const auto& order : resting_orders(book, side)) {
-            if (!book.contains(order.order_id())) {
+            if (!book.contains(order.id())) {
                 return ::testing::AssertionFailure()
                        << "resting but not indexed: " << describe(order);
             }

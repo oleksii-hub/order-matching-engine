@@ -1,68 +1,89 @@
 #pragma once
 
-#include <map>
-#include <optional>
-#include <unordered_map>
-#include <vector>
-
+#include "api/order_snapshot.hpp"
 #include "book/price_level.hpp"
 #include "core/order.hpp"
+#include "core/order_id.hpp"
 #include "core/price.hpp"
 #include "core/quantity.hpp"
-#include "core/resting_order.hpp"
 #include "core/side.hpp"
+
+#include <cstdint>
+#include <functional>
+#include <map>
+#include <optional>
+#include <type_traits>
+#include <unordered_map>
 
 namespace ome {
 
+enum class LevelScan : std::uint8_t { Continue, Stop };
+
+struct MakerFill {
+    OrderId maker_id;
+    Price price;
+    Quantity quantity;
+};
+
+template <typename F>
+concept LevelVisitor = std::is_nothrow_invocable_r_v<LevelScan, F&, Price, const PriceLevel&>;
+
 class OrderBook {
 public:
-    OrderBook() = default;
+    OrderBook() noexcept = default;
+    ~OrderBook() noexcept = default;
     OrderBook(const OrderBook&) = delete;
     OrderBook& operator=(const OrderBook&) = delete;
-    OrderBook(OrderBook&&) noexcept = default;
-    OrderBook& operator=(OrderBook&&) noexcept = default;
+    OrderBook(OrderBook&&) = delete;
+    OrderBook& operator=(OrderBook&&) = delete;
 
-    void add(const Order& order);
-    std::optional<Quantity> remove(OrderId order_id);
-    std::optional<Quantity> reduce_best(Side side, Quantity quantity);
-    [[nodiscard]] std::optional<RestingOrder> best_order(Side side) const noexcept;
+    void add(const Order& order) noexcept;
+    [[nodiscard]] std::optional<Quantity> remove(OrderId order_id) noexcept;
+    void amend_in_place(OrderId original_id, const Order& replacement) noexcept;
+    [[nodiscard]] MakerFill fill_best(Side side, Quantity quantity) noexcept;
+    [[nodiscard]] std::optional<Price> best_price(Side side) const noexcept;
+    [[nodiscard]] std::optional<OrderSnapshot> best_order(Side side) const noexcept;
+    [[nodiscard]] std::optional<OrderSnapshot> find(OrderId order_id) const noexcept;
+    [[nodiscard]] std::int64_t live_order_count() const noexcept;
+    [[nodiscard]] const PriceLevel* level_at(Side side, Price price) const noexcept;
 
-    [[nodiscard]] bool is_empty(Side side) const noexcept;
-    [[nodiscard]] std::optional<Price> best_bid_price() const noexcept;
-    [[nodiscard]] std::optional<Price> best_ask_price() const noexcept;
-    [[nodiscard]] std::vector<Price> level_prices(Side side) const;
-    [[nodiscard]] std::vector<Order> orders_at(Side side, Price price) const;
-    [[nodiscard]] bool contains(OrderId order_id) const noexcept;
-    [[nodiscard]] std::optional<RestingOrder> find(OrderId order_id) const noexcept;
+    // Best level first.
+    template <LevelVisitor Visitor> void for_each_level(Side side, Visitor visit) const noexcept;
 
 private:
-    struct OrderLocation {
-        Side side;
-        Price price;
-        PriceLevel::iterator it;
-    };
-
     auto* best_price_level(this auto& self, Side side) noexcept;
     void pop_best(Side side) noexcept;
-    static RestingOrder from_order(const Order& order) noexcept;
 
     std::map<Price, PriceLevel, std::greater<>> bids_;
     std::map<Price, PriceLevel, std::less<>> asks_;
-    std::unordered_map<OrderId, OrderLocation> live_orders_;
+    std::unordered_map<OrderId, PriceLevel::iterator> live_orders_;
 };
-
-inline bool OrderBook::is_empty(Side side) const noexcept {
-    return side == Side::Buy ? bids_.empty() : asks_.empty();
-}
-
-inline bool OrderBook::contains(OrderId order_id) const noexcept {
-    return live_orders_.contains(order_id);
-}
 
 auto* OrderBook::best_price_level(this auto& self, Side side) noexcept {
     auto front = [](auto& levels) { return levels.empty() ? nullptr : &levels.begin()->second; };
 
     return side == Side::Buy ? front(self.bids_) : front(self.asks_);
+}
+
+template <LevelVisitor Visitor>
+void OrderBook::for_each_level(Side side, Visitor visit) const noexcept {
+    auto walk = [&](const auto& levels) {
+        for (const auto& [price, level] : levels) {
+            if (visit(price, level) == LevelScan::Stop) {
+                return;
+            }
+        }
+    };
+
+    if (side == Side::Buy) {
+        walk(bids_);
+    } else {
+        walk(asks_);
+    }
+}
+
+inline std::int64_t OrderBook::live_order_count() const noexcept {
+    return static_cast<std::int64_t>(live_orders_.size());
 }
 
 } // namespace ome

@@ -50,6 +50,7 @@ target_include_directories(ome_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(ome_tests
         PRIVATE
         ome::core
+        ome::inspection
         ome::warnings
         GTest::gtest_main
 )

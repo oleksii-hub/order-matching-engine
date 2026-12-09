@@ -16,7 +16,8 @@
         "OME_ENABLE_WARNINGS": "ON",
         "OME_ENABLE_SANITIZERS": "OFF",
         "OME_WARNINGS_AS_ERRORS": "OFF",
-        "OME_FORCE_ASSERTS": "ON"
+        "OME_FORCE_ASSERTS": "ON",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
       }
     },
     {
