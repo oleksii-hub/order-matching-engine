@@ -16,7 +16,7 @@ TEST_F(PriceTimePriorityTest, TheBestBidMatchesFirst) {
     ASSERT_TRUE(rest(1, Side::Buy, 49, 100));
     ASSERT_TRUE(rest(2, Side::Buy, 50, 100));
 
-    const auto trades = submit(3, Side::Sell, 49, 100).trades;
+    const auto trades = submit(3, Side::Sell, 49, 100).trades();
 
     ASSERT_EQ(trades.size(), 1u);
     EXPECT_EQ(trades.front().maker_order_id, OrderId{2});
@@ -27,7 +27,7 @@ TEST_F(PriceTimePriorityTest, TheBestAskMatchesFirst) {
     ASSERT_TRUE(rest(1, Side::Sell, 51, 100));
     ASSERT_TRUE(rest(2, Side::Sell, 50, 100));
 
-    const auto trades = submit(3, Side::Buy, 51, 100).trades;
+    const auto trades = submit(3, Side::Buy, 51, 100).trades();
 
     ASSERT_EQ(trades.size(), 1u);
     EXPECT_EQ(trades.front().maker_order_id, OrderId{2});
@@ -38,7 +38,7 @@ TEST_F(PriceTimePriorityTest, ABetterPriceBeatsAnEarlierArrival) {
     ASSERT_TRUE(rest(1, Side::Buy, 49, 100));
     ASSERT_TRUE(rest(2, Side::Buy, 50, 100));
 
-    const auto trades = submit(3, Side::Sell, 40, 100).trades;
+    const auto trades = submit(3, Side::Sell, 40, 100).trades();
 
     ASSERT_EQ(trades.size(), 1u);
     EXPECT_EQ(trades.front().maker_order_id, OrderId{2});
@@ -48,7 +48,7 @@ TEST_F(PriceTimePriorityTest, AtOnePriceTheEarlierArrivalMatchesFirst) {
     ASSERT_TRUE(rest(1, Side::Buy, 50, 100));
     ASSERT_TRUE(rest(2, Side::Buy, 50, 100));
 
-    const auto trades = submit(3, Side::Sell, 50, 100).trades;
+    const auto trades = submit(3, Side::Sell, 50, 100).trades();
 
     ASSERT_EQ(trades.size(), 1u);
     EXPECT_EQ(trades.front().maker_order_id, OrderId{1});
@@ -59,12 +59,12 @@ TEST_F(PriceTimePriorityTest, TheQueueDrainsFrontFirst) {
     ASSERT_TRUE(rest(1, Side::Buy, 50, 50));
     ASSERT_TRUE(rest(2, Side::Buy, 50, 50));
 
-    const auto trades = submit(3, Side::Sell, 50, 100).trades;
+    const auto trades = submit(3, Side::Sell, 50, 100).trades();
 
     ASSERT_EQ(trades.size(), 2u);
     EXPECT_EQ(trades.at(0).maker_order_id, OrderId{1});
     EXPECT_EQ(trades.at(1).maker_order_id, OrderId{2});
-    EXPECT_TRUE(book().is_empty(Side::Buy));
+    EXPECT_TRUE(is_empty(book(), Side::Buy));
 }
 
 // Interleaved so arrival order and price order disagree on both levels.
@@ -74,7 +74,7 @@ TEST_F(PriceTimePriorityTest, PriceThenTimeOrdersAWholeSweep) {
     ASSERT_TRUE(rest(3, Side::Sell, 51, 10));
     ASSERT_TRUE(rest(4, Side::Sell, 50, 10));
 
-    const auto trades = submit(5, Side::Buy, 55, 40).trades;
+    const auto trades = submit(5, Side::Buy, 55, 40).trades();
 
     ASSERT_EQ(trades.size(), 4u);
     EXPECT_EQ(trades.at(0).maker_order_id, OrderId{2});

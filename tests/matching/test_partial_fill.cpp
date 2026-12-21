@@ -13,12 +13,12 @@ using PartialFillTest = EngineTest;
 TEST_F(PartialFillTest, TakerRemainderRestsWhenItOutsizesTheMaker) {
     ASSERT_TRUE(rest(1, Side::Sell, 50, 40));
 
-    const auto trades = submit(2, Side::Buy, 50, 100).trades;
+    const auto trades = submit(2, Side::Buy, 50, 100).trades();
 
     ASSERT_EQ(trades.size(), 1u);
     EXPECT_EQ(trades.front().quantity, Quantity{40});
-    EXPECT_TRUE(book().is_empty(Side::Sell));
-    EXPECT_EQ(book().best_bid_price(), Price{50});
+    EXPECT_TRUE(is_empty(book(), Side::Sell));
+    EXPECT_EQ(best_bid_price(book()), Price{50});
 
     const auto remainder = find_resting(book(), OrderId{2});
     ASSERT_TRUE(remainder.has_value());
@@ -29,11 +29,11 @@ TEST_F(PartialFillTest, TakerRemainderRestsWhenItOutsizesTheMaker) {
 TEST_F(PartialFillTest, MakerKeepsItsRemainderWhenItOutsizesTheTaker) {
     ASSERT_TRUE(rest(1, Side::Sell, 50, 100));
 
-    const auto trades = submit(2, Side::Buy, 50, 60).trades;
+    const auto trades = submit(2, Side::Buy, 50, 60).trades();
 
     ASSERT_EQ(trades.size(), 1u);
     EXPECT_EQ(trades.front().quantity, Quantity{60});
-    EXPECT_TRUE(book().is_empty(Side::Buy));
+    EXPECT_TRUE(is_empty(book(), Side::Buy));
 
     const auto maker = find_resting(book(), OrderId{1});
     ASSERT_TRUE(maker.has_value());
@@ -62,8 +62,8 @@ TEST_F(PartialFillTest, SuccessivePartialFillsAccumulateThenRetireTheMaker) {
     EXPECT_EQ(book().best_order(Side::Sell)->remaining_quantity, Quantity{70});
 
     submit(3, Side::Buy, 50, 70);
-    EXPECT_TRUE(book().is_empty(Side::Sell));
-    EXPECT_FALSE(book().contains(OrderId{1}));
+    EXPECT_TRUE(is_empty(book(), Side::Sell));
+    EXPECT_FALSE(contains(book(), OrderId{1}));
 }
 
 TEST_F(PartialFillTest, TheRemainderRestsAtTheTakersOwnPrice) {
@@ -71,7 +71,7 @@ TEST_F(PartialFillTest, TheRemainderRestsAtTheTakersOwnPrice) {
 
     submit(2, Side::Buy, 55, 100);
 
-    EXPECT_EQ(book().best_bid_price(), Price{55});
+    EXPECT_EQ(best_bid_price(book()), Price{55});
     EXPECT_EQ(find_resting(book(), OrderId{2})->price(), Price{55});
 }
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "api/engine_config.hpp"
 #include "api/order_error.hpp"
 #include "api/order_request.hpp"
 #include "api/order_snapshot.hpp"
@@ -24,6 +25,7 @@ class IncomingOrder;
 class MatchingEngine {
 public:
     MatchingEngine() noexcept = default;
+    explicit MatchingEngine(const EngineConfig& config) noexcept;
     ~MatchingEngine() noexcept = default;
     MatchingEngine(const MatchingEngine&) = delete;
     MatchingEngine& operator=(const MatchingEngine&) = delete;
@@ -65,6 +67,7 @@ private:
     [[nodiscard]] SubmitResult cancel_and_resubmit(const ReplacePlan& plan) noexcept;
 
     OrderBook order_book_;
+    EngineConfig config_;
     TradeId::value_type next_trade_{1};
     // Every id ever accepted, live or not. Never pruned.
     std::unordered_set<OrderId> accepted_ids_;

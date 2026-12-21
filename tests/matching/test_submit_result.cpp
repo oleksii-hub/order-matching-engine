@@ -25,9 +25,9 @@ TEST_F(SubmitResultTest, ANonCrossingOrderRestsWholeAndStaysLive) {
     const auto result = submit(1, Side::Buy, 50, 100);
 
     EXPECT_EQ(result.outcome(), SubmitOutcome::Rested);
-    EXPECT_TRUE(result.trades.empty());
-    EXPECT_EQ(result.resting_quantity, Quantity{100});
-    EXPECT_TRUE(book().contains(OrderId{1}));
+    EXPECT_TRUE(result.trades().empty());
+    EXPECT_EQ(result.resting_quantity(), Quantity{100});
+    EXPECT_TRUE(contains(book(), OrderId{1}));
 }
 
 TEST_F(SubmitResultTest, APartiallyFilledOrderReportsWhatIsLeftAndStaysLive) {
@@ -36,9 +36,9 @@ TEST_F(SubmitResultTest, APartiallyFilledOrderReportsWhatIsLeftAndStaysLive) {
     const auto result = submit(2, Side::Buy, 50, 100);
 
     EXPECT_EQ(result.outcome(), SubmitOutcome::PartiallyFilled);
-    ASSERT_EQ(result.trades.size(), 1u);
-    EXPECT_EQ(result.resting_quantity, Quantity{60});
-    EXPECT_TRUE(book().contains(OrderId{2}));
+    ASSERT_EQ(result.trades().size(), 1u);
+    EXPECT_EQ(result.resting_quantity(), Quantity{60});
+    EXPECT_TRUE(contains(book(), OrderId{2}));
 }
 
 TEST_F(SubmitResultTest, AFullyFilledOrderReportsNothingRestingAndIsNotLive) {
@@ -47,9 +47,9 @@ TEST_F(SubmitResultTest, AFullyFilledOrderReportsNothingRestingAndIsNotLive) {
     const auto result = submit(2, Side::Buy, 50, 100);
 
     EXPECT_EQ(result.outcome(), SubmitOutcome::FullyFilled);
-    ASSERT_EQ(result.trades.size(), 1u);
-    EXPECT_TRUE(result.resting_quantity.is_zero());
-    EXPECT_FALSE(book().contains(OrderId{2}));
+    ASSERT_EQ(result.trades().size(), 1u);
+    EXPECT_TRUE(result.resting_quantity().is_zero());
+    EXPECT_FALSE(contains(book(), OrderId{2}));
 }
 
 // --- The result agrees with the book ----------------------------------------
@@ -62,12 +62,12 @@ TEST_F(SubmitResultTest, TheReportedRemainderIsWhatTheBookHolds) {
 
     const auto result = submit(3, Side::Buy, 50, 100);
 
-    ASSERT_EQ(result.trades.size(), 2u);
-    EXPECT_EQ(result.resting_quantity, Quantity{50});
+    ASSERT_EQ(result.trades().size(), 2u);
+    EXPECT_EQ(result.resting_quantity(), Quantity{50});
 
     const auto resting = book().find(OrderId{3});
     ASSERT_TRUE(resting.has_value());
-    EXPECT_EQ(resting->remaining_quantity, result.resting_quantity);
+    EXPECT_EQ(resting->remaining_quantity, result.resting_quantity());
 }
 
 // Conservation at the boundary: executed plus remaining accounts for the whole
@@ -80,11 +80,11 @@ TEST_F(SubmitResultTest, ExecutedPlusRestingEqualsTheSubmittedQuantity) {
     const auto result = submit(3, Side::Buy, 55, submitted);
 
     std::int64_t executed = 0;
-    for (const auto& trade : result.trades) {
+    for (const auto& trade : result.trades()) {
         executed += trade.quantity.value();
     }
 
-    EXPECT_EQ(executed + result.resting_quantity.value(), submitted);
+    EXPECT_EQ(executed + result.resting_quantity().value(), submitted);
 }
 
 // A sweep that clears the whole book still reports its own leftover.
@@ -95,9 +95,9 @@ TEST_F(SubmitResultTest, ATakerLargerThanTheBookReportsTheUnfilledBalance) {
     const auto result = submit(3, Side::Buy, 60, 100);
 
     EXPECT_EQ(result.outcome(), SubmitOutcome::PartiallyFilled);
-    EXPECT_EQ(result.trades.size(), 2u);
-    EXPECT_EQ(result.resting_quantity, Quantity{80});
-    EXPECT_TRUE(book().is_empty(Side::Sell));
+    EXPECT_EQ(result.trades().size(), 2u);
+    EXPECT_EQ(result.resting_quantity(), Quantity{80});
+    EXPECT_TRUE(is_empty(book(), Side::Sell));
 }
 
 // --- The outcome cannot contradict the fields it is derived from ------------
@@ -111,10 +111,10 @@ TEST_F(SubmitResultTest, ATakerMatchingTheBookExactlyIsFullyFilledNotRested) {
     const auto result = submit(3, Side::Buy, 50, 20);
 
     EXPECT_EQ(result.outcome(), SubmitOutcome::FullyFilled);
-    EXPECT_FALSE(result.trades.empty());
-    EXPECT_TRUE(result.resting_quantity.is_zero());
-    EXPECT_TRUE(book().is_empty(Side::Buy));
-    EXPECT_TRUE(book().is_empty(Side::Sell));
+    EXPECT_FALSE(result.trades().empty());
+    EXPECT_TRUE(result.resting_quantity().is_zero());
+    EXPECT_TRUE(is_empty(book(), Side::Buy));
+    EXPECT_TRUE(is_empty(book(), Side::Sell));
 }
 
 // A rejection carries no result at all -- there is no "rejected" outcome to
@@ -123,7 +123,7 @@ TEST_F(SubmitResultTest, ARejectionCarriesAReasonRatherThanAnOutcome) {
     const auto result = engine.submit(OrderRequest{1, Side::Buy, 50, 0});
 
     ASSERT_TRUE(rejected_with(result, OrderError::InvalidQuantity));
-    EXPECT_TRUE(book().is_empty(Side::Buy));
+    EXPECT_TRUE(is_empty(book(), Side::Buy));
 }
 
 } // namespace

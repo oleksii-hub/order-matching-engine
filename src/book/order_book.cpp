@@ -25,21 +25,12 @@ void OrderBook::add(const Order& order) noexcept {
     OME_ASSERT_MSG(!live_orders_.contains(order.id()),
                    "add() called with an id already in the book");
 
-    auto& level = order.side() == Side::Buy ? bids_[order.price()] : asks_[order.price()];
+    PriceLevel& level = with_levels(
+        order.side(), [&](auto& levels) noexcept -> PriceLevel& { return levels[order.price()]; });
     live_orders_.emplace(order.id(), level.add(order));
 }
 
 std::optional<Quantity> OrderBook::remove(OrderId order_id) noexcept {
-    auto erase_from = [](auto& levels, Price price, PriceLevel::iterator order_it) {
-        const auto level_it = levels.find(price);
-        OME_ASSERT(level_it != levels.end());
-        level_it->second.erase(order_it);
-
-        if (level_it->second.empty()) {
-            levels.erase(level_it);
-        }
-    };
-
     const auto it = live_orders_.find(order_id);
     if (it == live_orders_.end()) {
         return std::nullopt;
@@ -51,11 +42,15 @@ std::optional<Quantity> OrderBook::remove(OrderId order_id) noexcept {
     const auto quantity = order_it->remaining_quantity();
     live_orders_.erase(it);
 
-    if (order_it->side() == Side::Buy) {
-        erase_from(bids_, order_it->price(), order_it);
-    } else {
-        erase_from(asks_, order_it->price(), order_it);
-    }
+    with_levels(order_it->side(), [order_it](auto& levels) noexcept {
+        const auto level_it = levels.find(order_it->price());
+        OME_ASSERT(level_it != levels.end());
+        level_it->second.erase(order_it);
+
+        if (level_it->second.empty()) {
+            levels.erase(level_it);
+        }
+    });
 
     return quantity;
 }
@@ -124,12 +119,10 @@ std::optional<OrderSnapshot> OrderBook::find(OrderId order_id) const noexcept {
 }
 
 const PriceLevel* OrderBook::level_at(Side side, Price price) const noexcept {
-    auto find_in = [&](const auto& levels) -> const PriceLevel* {
+    return with_levels(side, [price](const auto& levels) noexcept -> const PriceLevel* {
         const auto it = levels.find(price);
         return it == levels.end() ? nullptr : &it->second;
-    };
-
-    return side == Side::Buy ? find_in(bids_) : find_in(asks_);
+    });
 }
 
 void OrderBook::pop_best(Side side) noexcept {
@@ -142,11 +135,7 @@ void OrderBook::pop_best(Side side) noexcept {
         return;
     }
 
-    if (side == Side::Buy) {
-        bids_.erase(bids_.begin());
-    } else {
-        asks_.erase(asks_.begin());
-    }
+    with_levels(side, [](auto& levels) noexcept { levels.erase(levels.begin()); });
 }
 
 } // namespace ome

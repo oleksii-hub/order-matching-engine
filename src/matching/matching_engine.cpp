@@ -44,6 +44,11 @@ struct MatchingEngine::ReplacePlan {
     bool priority_retained;
 };
 
+MatchingEngine::MatchingEngine(const EngineConfig& config) noexcept : config_(config) {
+    OME_ASSERT_MSG(config_.max_live_orders > 0 && config_.max_live_orders <= MaxLiveOrders,
+                   "the live-order bound must be positive and at most MaxLiveOrders");
+}
+
 std::expected<SubmitResult, OrderError>
 MatchingEngine::submit(const OrderRequest& request) noexcept {
     return check_submit(request).transform([this](const SubmitPlan& plan) { return commit(plan); });
@@ -68,7 +73,7 @@ MatchingEngine::check_submit(const OrderRequest& request) const noexcept {
     }
 
     const IncomingOrder order{id, *validated};
-    if (order_book_.live_order_count() >= MaxLiveOrders && would_rest(order)) {
+    if (order_book_.live_order_count() >= config_.max_live_orders && would_rest(order)) {
         return std::unexpected(OrderError::LiveOrdersLimitExceeded);
     }
 
@@ -174,9 +179,9 @@ SubmitResult MatchingEngine::dispose_remainder(const IncomingOrder& order,
         return SubmitResult::fully_filled(std::move(trades));
     }
 
-    if (const auto price = order.resting_price()) {
-        order_book_.add(Order{order.id(), order.side(), *price, order.remaining_quantity()});
-        OME_ASSERT(order_book_.live_order_count() <= MaxLiveOrders);
+    if (const auto resting = order.resting_order()) {
+        order_book_.add(*resting);
+        OME_ASSERT(order_book_.live_order_count() <= config_.max_live_orders);
 
         if (!order.has_traded()) {
             OME_ASSERT(trades.empty());

@@ -68,8 +68,8 @@ TEST_F(CancelTest, CancelRemovesTheOrderAndReportsItsQuantity) {
 
     ASSERT_TRUE(removed.has_value());
     EXPECT_EQ(*removed, Quantity{100});
-    EXPECT_TRUE(book().is_empty(Side::Buy));
-    EXPECT_FALSE(book().contains(OrderId{1}));
+    EXPECT_TRUE(is_empty(book(), Side::Buy));
+    EXPECT_FALSE(contains(book(), OrderId{1}));
 }
 
 // Conservation is only checkable from outside because cancel reports what it
@@ -90,8 +90,8 @@ TEST_F(CancelTest, ACancelledOrderNoLongerMatches) {
     ASSERT_TRUE(rest(1, Side::Sell, 50, 100));
     ASSERT_TRUE(engine.cancel(1).has_value());
 
-    EXPECT_TRUE(submit(2, Side::Buy, 50, 100).trades.empty());
-    EXPECT_EQ(book().best_bid_price(), Price{50});
+    EXPECT_TRUE(submit(2, Side::Buy, 50, 100).trades().empty());
+    EXPECT_EQ(best_bid_price(book()), Price{50});
 }
 
 TEST_F(CancelTest, CancelWorksOnEitherSide) {
@@ -101,8 +101,8 @@ TEST_F(CancelTest, CancelWorksOnEitherSide) {
     ASSERT_TRUE(engine.cancel(1).has_value());
     ASSERT_TRUE(engine.cancel(2).has_value());
 
-    EXPECT_TRUE(book().is_empty(Side::Buy));
-    EXPECT_TRUE(book().is_empty(Side::Sell));
+    EXPECT_TRUE(is_empty(book(), Side::Buy));
+    EXPECT_TRUE(is_empty(book(), Side::Sell));
 }
 
 // Cancelling frees the liquidity, not the identifier. Were the id reusable, a
@@ -113,7 +113,7 @@ TEST_F(CancelTest, ACancelledIdIsStillSpent) {
 
     EXPECT_TRUE(
         rejected_with(engine.submit(OrderRequest{1, Side::Sell, 60, 20}), OrderError::DuplicateId));
-    EXPECT_TRUE(book().is_empty(Side::Sell));
+    EXPECT_TRUE(is_empty(book(), Side::Sell));
 }
 
 // --- Queue position: cancelling disturbs no other order --------------------
@@ -145,9 +145,9 @@ TEST_F(CancelTest, CancellingTheLastOrderAtALevelRemovesTheLevel) {
 
     ASSERT_TRUE(engine.cancel(1).has_value());
 
-    EXPECT_TRUE(book().orders_at(Side::Sell, Price{50}).empty());
-    EXPECT_EQ(book().level_prices(Side::Sell), std::vector{Price{51}});
-    EXPECT_EQ(book().best_ask_price(), Price{51});
+    EXPECT_TRUE(orders_at(book(), Side::Sell, Price{50}).empty());
+    EXPECT_EQ(level_prices(book(), Side::Sell), std::vector{Price{51}});
+    EXPECT_EQ(best_ask_price(book()), Price{51});
 }
 
 TEST_F(CancelTest, CancellingOneLevelLeavesOthersIntact) {
@@ -157,7 +157,7 @@ TEST_F(CancelTest, CancellingOneLevelLeavesOthersIntact) {
 
     ASSERT_TRUE(engine.cancel(2).has_value());
 
-    EXPECT_EQ(book().level_prices(Side::Buy), (std::vector{Price{50}, Price{48}}));
+    EXPECT_EQ(level_prices(book(), Side::Buy), (std::vector{Price{50}, Price{48}}));
     EXPECT_TRUE(book_invariants_hold(book()));
 }
 

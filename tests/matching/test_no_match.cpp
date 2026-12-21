@@ -15,8 +15,8 @@ using NoMatchTest = EngineTest;
 TEST_F(NoMatchTest, BuyOnAnEmptyBookRests) {
     ASSERT_TRUE(rest(1, Side::Buy, 50, 100));
 
-    EXPECT_EQ(book().best_bid_price(), Price{50});
-    EXPECT_TRUE(book().is_empty(Side::Sell));
+    EXPECT_EQ(best_bid_price(book()), Price{50});
+    EXPECT_TRUE(is_empty(book(), Side::Sell));
 
     const auto front = book().best_order(Side::Buy);
     ASSERT_TRUE(front.has_value());
@@ -27,8 +27,8 @@ TEST_F(NoMatchTest, BuyOnAnEmptyBookRests) {
 TEST_F(NoMatchTest, SellOnAnEmptyBookRests) {
     ASSERT_TRUE(rest(1, Side::Sell, 50, 100));
 
-    EXPECT_EQ(book().best_ask_price(), Price{50});
-    EXPECT_TRUE(book().is_empty(Side::Buy));
+    EXPECT_EQ(best_ask_price(book()), Price{50});
+    EXPECT_TRUE(is_empty(book(), Side::Buy));
     EXPECT_EQ(book().best_order(Side::Sell)->remaining_quantity, Quantity{100});
 }
 
@@ -36,15 +36,15 @@ TEST_F(NoMatchTest, BidBelowAskLeavesBothResting) {
     ASSERT_TRUE(rest(1, Side::Sell, 51, 1));
     ASSERT_TRUE(rest(2, Side::Buy, 50, 1));
 
-    EXPECT_EQ(book().best_bid_price(), Price{50});
-    EXPECT_EQ(book().best_ask_price(), Price{51});
+    EXPECT_EQ(best_bid_price(book()), Price{50});
+    EXPECT_EQ(best_ask_price(book()), Price{51});
 }
 
 // The boundary case: equal prices cross rather than resting side by side.
 TEST_F(NoMatchTest, BidEqualToAskCrosses) {
     ASSERT_TRUE(rest(1, Side::Sell, 50, 1));
 
-    const auto trades = submit(2, Side::Buy, 50, 1).trades;
+    const auto trades = submit(2, Side::Buy, 50, 1).trades();
 
     ASSERT_EQ(trades.size(), 1u);
     EXPECT_EQ(trades.front().price, Price{50});

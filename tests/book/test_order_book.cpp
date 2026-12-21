@@ -3,13 +3,13 @@
 
 #include <book/order_book.hpp>
 #include <core/order.hpp>
+#include <inspection/book_inspection.hpp>
 
 #include <gtest/gtest.h>
 
 #include <cstdint>
 #include <optional>
 #include <type_traits>
-#include <utility>
 #include <vector>
 
 namespace {
@@ -30,10 +30,10 @@ Order ask(std::uint64_t id, std::int64_t price, std::int64_t quantity = 10) {
 TEST(OrderBookTest, AnEmptyBookHasNoBestPriceOnEitherSide) {
     const OrderBook book;
 
-    EXPECT_FALSE(book.best_bid_price().has_value());
-    EXPECT_FALSE(book.best_ask_price().has_value());
-    EXPECT_TRUE(book.is_empty(Side::Buy));
-    EXPECT_TRUE(book.is_empty(Side::Sell));
+    EXPECT_FALSE(best_bid_price(book).has_value());
+    EXPECT_FALSE(best_ask_price(book).has_value());
+    EXPECT_TRUE(is_empty(book, Side::Buy));
+    EXPECT_TRUE(is_empty(book, Side::Sell));
     EXPECT_FALSE(book.best_order(Side::Buy).has_value());
 }
 
@@ -45,8 +45,8 @@ TEST(OrderBookTest, TheBestBidIsTheHighestAndTheBestAskTheLowest) {
     book.add(ask(4, 52));
     book.add(ask(5, 51));
 
-    EXPECT_EQ(book.best_bid_price(), Price{50});
-    EXPECT_EQ(book.best_ask_price(), Price{51});
+    EXPECT_EQ(best_bid_price(book), Price{50});
+    EXPECT_EQ(best_ask_price(book), Price{51});
 }
 
 TEST(OrderBookTest, LevelPricesRunFromBestToWorst) {
@@ -57,8 +57,8 @@ TEST(OrderBookTest, LevelPricesRunFromBestToWorst) {
     book.add(ask(4, 53));
     book.add(ask(5, 51));
 
-    EXPECT_EQ(book.level_prices(Side::Buy), (std::vector{Price{50}, Price{49}, Price{48}}));
-    EXPECT_EQ(book.level_prices(Side::Sell), (std::vector{Price{51}, Price{53}}));
+    EXPECT_EQ(level_prices(book, Side::Buy), (std::vector{Price{50}, Price{49}, Price{48}}));
+    EXPECT_EQ(level_prices(book, Side::Sell), (std::vector{Price{51}, Price{53}}));
 }
 
 TEST(OrderBookTest, TheBestPriceDoesNotDependOnInsertionOrder) {
@@ -72,8 +72,8 @@ TEST(OrderBookTest, TheBestPriceDoesNotDependOnInsertionOrder) {
         descending.add(bid(static_cast<std::uint64_t>(price), price));
     }
 
-    EXPECT_EQ(ascending.level_prices(Side::Buy), descending.level_prices(Side::Buy));
-    EXPECT_EQ(ascending.best_bid_price(), Price{52});
+    EXPECT_EQ(level_prices(ascending, Side::Buy), level_prices(descending, Side::Buy));
+    EXPECT_EQ(best_bid_price(ascending), Price{52});
 }
 
 TEST(OrderBookTest, BothSidesCanHoldTheSamePrice) {
@@ -128,14 +128,14 @@ TEST(OrderBookTest, OrdersAtReportsOnlyThatLevelAndCarriesFullState) {
     book.add(bid(2, 49));
     book.add(ask(3, 50));
 
-    const auto level = book.orders_at(Side::Buy, Price{50});
+    const auto level = orders_at(book, Side::Buy, Price{50});
 
     ASSERT_EQ(level.size(), 1u);
-    EXPECT_EQ(level.front().order_id(), OrderId{1});
+    EXPECT_EQ(level.front().id(), OrderId{1});
     EXPECT_EQ(level.front().side(), Side::Buy);
     EXPECT_EQ(level.front().price(), Price{50});
     EXPECT_EQ(level.front().original_quantity(), Quantity{10});
-    EXPECT_TRUE(book.orders_at(Side::Buy, Price{99}).empty());
+    EXPECT_TRUE(orders_at(book, Side::Buy, Price{99}).empty());
 }
 
 // --- The live-order index ---------------------------------------------------
@@ -145,84 +145,89 @@ TEST(OrderBookTest, AddedOrdersAreIndexedOnBothSides) {
     book.add(bid(1, 50));
     book.add(ask(2, 51));
 
-    EXPECT_TRUE(book.contains(OrderId{1}));
-    EXPECT_TRUE(book.contains(OrderId{2}));
-    EXPECT_FALSE(book.contains(OrderId{3}));
+    EXPECT_TRUE(contains(book, OrderId{1}));
+    EXPECT_TRUE(contains(book, OrderId{2}));
+    EXPECT_FALSE(contains(book, OrderId{3}));
 }
 
 // --- Consuming liquidity from the best order --------------------------------
 
-TEST(OrderBookTest, ReduceBestLeavesAPartiallyFilledOrderInPlace) {
+TEST(OrderBookTest, FillBestLeavesAPartiallyFilledOrderInPlace) {
     OrderBook book;
     book.add(ask(1, 50, 100));
     book.add(ask(2, 50, 100));
 
-    const auto remaining = book.reduce_best(Side::Sell, Quantity{40});
+    const MakerFill fill = book.fill_best(Side::Sell, Quantity{40});
 
-    EXPECT_EQ(remaining, Quantity{60});
+    EXPECT_EQ(fill.maker_id, OrderId{1});
+    EXPECT_EQ(fill.price, Price{50});
+    EXPECT_EQ(fill.quantity, Quantity{40});
+    EXPECT_EQ(book.find(OrderId{1})->remaining_quantity, Quantity{60});
     EXPECT_EQ(book.best_order(Side::Sell)->id, OrderId{1});
     EXPECT_EQ(resting_ids(book, Side::Sell), (std::vector{OrderId{1}, OrderId{2}}));
-    EXPECT_TRUE(book.contains(OrderId{1}));
+    EXPECT_TRUE(contains(book, OrderId{1}));
 }
 
-TEST(OrderBookTest, ReduceBestRetiresAnOrderItEmpties) {
+TEST(OrderBookTest, FillBestRetiresAnOrderItEmpties) {
     OrderBook book;
     book.add(ask(1, 50, 100));
     book.add(ask(2, 50, 100));
 
-    const auto remaining = book.reduce_best(Side::Sell, Quantity{100});
+    const MakerFill fill = book.fill_best(Side::Sell, Quantity{100});
 
-    EXPECT_TRUE(remaining->is_zero());
-    EXPECT_FALSE(book.contains(OrderId{1}));
+    EXPECT_EQ(fill.maker_id, OrderId{1});
+    EXPECT_EQ(fill.quantity, Quantity{100});
+    EXPECT_FALSE(contains(book, OrderId{1}));
     EXPECT_EQ(resting_ids(book, Side::Sell), std::vector{OrderId{2}});
 }
 
-TEST(OrderBookTest, ReduceBestRemovesALevelItEmpties) {
+TEST(OrderBookTest, FillBestNeverTakesMoreThanTheMakerHolds) {
+    OrderBook book;
+    book.add(ask(1, 50, 30));
+    book.add(ask(2, 50, 100));
+
+    const MakerFill fill = book.fill_best(Side::Sell, Quantity{100});
+
+    EXPECT_EQ(fill.maker_id, OrderId{1});
+    EXPECT_EQ(fill.quantity, Quantity{30});
+    EXPECT_EQ(resting_ids(book, Side::Sell), std::vector{OrderId{2}});
+    EXPECT_EQ(book.find(OrderId{2})->remaining_quantity, Quantity{100});
+}
+
+TEST(OrderBookTest, FillBestRemovesALevelItEmpties) {
     OrderBook book;
     book.add(ask(1, 50, 100));
     book.add(ask(2, 51, 100));
 
-    book.reduce_best(Side::Sell, Quantity{100});
+    static_cast<void>(book.fill_best(Side::Sell, Quantity{100}));
 
-    EXPECT_TRUE(book.orders_at(Side::Sell, Price{50}).empty());
-    EXPECT_EQ(book.level_prices(Side::Sell), std::vector{Price{51}});
-    EXPECT_EQ(book.best_ask_price(), Price{51});
+    EXPECT_TRUE(orders_at(book, Side::Sell, Price{50}).empty());
+    EXPECT_EQ(level_prices(book, Side::Sell), std::vector{Price{51}});
+    EXPECT_EQ(best_ask_price(book), Price{51});
 }
 
-TEST(OrderBookTest, ReduceBestEmptyingTheLastOrderEmptiesTheSide) {
+TEST(OrderBookTest, FillBestEmptyingTheLastOrderEmptiesTheSide) {
     OrderBook book;
     book.add(bid(1, 50, 10));
     book.add(ask(2, 51, 10));
 
-    book.reduce_best(Side::Buy, Quantity{10});
+    static_cast<void>(book.fill_best(Side::Buy, Quantity{10}));
 
-    EXPECT_TRUE(book.is_empty(Side::Buy));
-    EXPECT_FALSE(book.best_bid_price().has_value());
+    EXPECT_TRUE(is_empty(book, Side::Buy));
+    EXPECT_FALSE(best_bid_price(book).has_value());
     EXPECT_FALSE(book.best_order(Side::Buy).has_value());
     // The other side is untouched.
-    EXPECT_EQ(book.best_ask_price(), Price{51});
+    EXPECT_EQ(best_ask_price(book), Price{51});
 }
 
-TEST(OrderBookTest, SuccessiveReductionsAccumulate) {
+TEST(OrderBookTest, SuccessiveFillsAccumulate) {
     OrderBook book;
     book.add(ask(1, 50, 100));
 
-    EXPECT_EQ(book.reduce_best(Side::Sell, Quantity{30}), Quantity{70});
-    EXPECT_EQ(book.reduce_best(Side::Sell, Quantity{70}), Quantity::zero());
-    EXPECT_TRUE(book.is_empty(Side::Sell));
-}
-
-// reduce_best is total, not preconditioned: an empty side answers "nothing"
-// rather than relying on an assertion that a release build compiles out.
-TEST(OrderBookTest, ReduceBestOnAnEmptySideReportsNothing) {
-    OrderBook book;
-    book.add(bid(1, 50, 10));
-
-    EXPECT_FALSE(book.reduce_best(Side::Sell, Quantity{10}).has_value());
-
-    // The populated side is untouched by the miss.
-    EXPECT_EQ(book.best_bid_price(), Price{50});
-    EXPECT_TRUE(book_invariants_hold(book));
+    EXPECT_EQ(book.fill_best(Side::Sell, Quantity{30}).quantity, Quantity{30});
+    EXPECT_EQ(book.find(OrderId{1})->remaining_quantity, Quantity{70});
+    EXPECT_EQ(book.fill_best(Side::Sell, Quantity{70}).quantity, Quantity{70});
+    EXPECT_TRUE(is_empty(book, Side::Sell));
 }
 
 // --- Looking up a live order by id -----------------------------------------
@@ -247,7 +252,7 @@ TEST(OrderBookTest, FindTracksPartialFills) {
     OrderBook book;
     book.add(ask(1, 50, 100));
 
-    book.reduce_best(Side::Sell, Quantity{40});
+    static_cast<void>(book.fill_best(Side::Sell, Quantity{40}));
 
     EXPECT_EQ(book.find(OrderId{1})->remaining_quantity, Quantity{60});
 }
@@ -280,14 +285,14 @@ TEST(OrderBookTest, RemoveReportsTheQuantityItWithdrew) {
 
     ASSERT_TRUE(removed.has_value());
     EXPECT_EQ(*removed, Quantity{100});
-    EXPECT_FALSE(book.contains(OrderId{1}));
-    EXPECT_TRUE(book.is_empty(Side::Buy));
+    EXPECT_FALSE(contains(book, OrderId{1}));
+    EXPECT_TRUE(is_empty(book, Side::Buy));
 }
 
 TEST(OrderBookTest, RemoveReportsOnlyTheUnfilledRemainder) {
     OrderBook book;
     book.add(ask(1, 50, 100));
-    book.reduce_best(Side::Sell, Quantity{40});
+    static_cast<void>(book.fill_best(Side::Sell, Quantity{40}));
 
     EXPECT_EQ(book.remove(OrderId{1}), Quantity{60});
 }
@@ -300,7 +305,7 @@ TEST(OrderBookTest, RemovingAnUnknownIdReportsNothing) {
 
     ASSERT_TRUE(book.remove(OrderId{1}).has_value());
     EXPECT_FALSE(book.remove(OrderId{1}).has_value());
-    EXPECT_TRUE(book.is_empty(Side::Buy));
+    EXPECT_TRUE(is_empty(book, Side::Buy));
 }
 
 TEST(OrderBookTest, RemoveDisturbsNoOtherOrdersPosition) {
@@ -322,8 +327,8 @@ TEST(OrderBookTest, RemovingTheLastOrderAtALevelRemovesTheLevel) {
 
     ASSERT_TRUE(book.remove(OrderId{1}).has_value());
 
-    EXPECT_EQ(book.level_prices(Side::Buy), std::vector{Price{49}});
-    EXPECT_EQ(book.best_bid_price(), Price{49});
+    EXPECT_EQ(level_prices(book, Side::Buy), std::vector{Price{49}});
+    EXPECT_EQ(best_bid_price(book), Price{49});
     EXPECT_TRUE(book_invariants_hold(book));
 }
 
@@ -337,39 +342,83 @@ TEST(OrderBookTest, ARepopulatedLevelStartsEmpty) {
     EXPECT_EQ(resting_ids(book, Side::Buy), std::vector{OrderId{2}});
 }
 
-// --- Value semantics --------------------------------------------------------
+// --- Amend in place ---------------------------------------------------------
+//
+// The priority-keeping half of a replace: a new id and a smaller or equal
+// remainder take over the original's exact queue slot.
 
-// The index holds iterators into the levels, so a copy would leave them pointing
-// into the original. Moving node-based containers keeps them valid.
-TEST(OrderBookTest, TheBookIsMovableButNotCopyable) {
-    static_assert(!std::is_copy_constructible_v<OrderBook>);
-    static_assert(!std::is_copy_assignable_v<OrderBook>);
-    static_assert(std::is_nothrow_move_constructible_v<OrderBook>);
+TEST(OrderBookTest, AmendInPlaceTakesTheOriginalsExactQueueSlot) {
+    OrderBook book;
+    book.add(bid(1, 50));
+    book.add(bid(2, 50));
+    book.add(bid(3, 50));
+    book.add(bid(4, 49));
 
-    OrderBook original;
-    original.add(bid(1, 50, 100));
-    original.add(ask(2, 51, 100));
+    book.amend_in_place(OrderId{2}, bid(5, 50, 4));
 
-    const OrderBook moved = std::move(original);
-
-    EXPECT_TRUE(moved.contains(OrderId{1}));
-    EXPECT_EQ(moved.best_bid_price(), Price{50});
-    EXPECT_EQ(moved.best_ask_price(), Price{51});
-    EXPECT_EQ(resting_ids(moved, Side::Buy), std::vector{OrderId{1}});
+    EXPECT_EQ(queue_at(book, Side::Buy, 50), (std::vector{OrderId{1}, OrderId{5}, OrderId{3}}));
+    EXPECT_EQ(queue_at(book, Side::Buy, 49), std::vector{OrderId{4}});
+    EXPECT_FALSE(book.find(OrderId{2}).has_value());
+    EXPECT_EQ(book.live_order_count(), 4);
+    EXPECT_TRUE(book_invariants_hold(book));
 }
 
-// A moved-to book's index must still resolve, which it only does if the
-// iterators survived the move.
-TEST(OrderBookTest, AMovedBookCanStillBeMutatedThroughItsIndex) {
-    OrderBook original;
-    original.add(bid(1, 50, 100));
-    original.add(bid(2, 50, 100));
+TEST(OrderBookTest, AmendInPlaceReportsTheReplacementThroughTheIndex) {
+    OrderBook book;
+    book.add(ask(1, 50, 10));
 
-    OrderBook moved = std::move(original);
+    book.amend_in_place(OrderId{1}, ask(2, 50, 7));
 
-    EXPECT_EQ(moved.remove(OrderId{1}), Quantity{100});
-    EXPECT_EQ(resting_ids(moved, Side::Buy), std::vector{OrderId{2}});
-    EXPECT_TRUE(book_invariants_hold(moved));
+    const auto found = book.find(OrderId{2});
+    ASSERT_TRUE(found.has_value());
+    EXPECT_EQ(found->side, Side::Sell);
+    EXPECT_EQ(found->price, Price{50});
+    EXPECT_EQ(found->original_quantity, Quantity{7});
+    EXPECT_EQ(found->remaining_quantity, Quantity{7});
+    EXPECT_EQ(book.remove(OrderId{2}), Quantity{7});
+    EXPECT_TRUE(is_empty(book, Side::Sell));
+}
+
+TEST(OrderBookTest, AmendInPlaceAtTheFrontKeepsTheReplacementBest) {
+    OrderBook book;
+    book.add(ask(1, 50));
+    book.add(ask(2, 50));
+
+    book.amend_in_place(OrderId{1}, ask(3, 50, 5));
+
+    const auto best = book.best_order(Side::Sell);
+    ASSERT_TRUE(best.has_value());
+    EXPECT_EQ(best->id, OrderId{3});
+
+    const MakerFill fill = book.fill_best(Side::Sell, Quantity{5});
+    EXPECT_EQ(fill.maker_id, OrderId{3});
+    EXPECT_EQ(queue_at(book, Side::Sell, 50), std::vector{OrderId{2}});
+}
+
+// Equal is allowed: an unchanged replace only renames the order.
+TEST(OrderBookTest, AmendInPlaceAcceptsAnEqualRemainder) {
+    OrderBook book;
+    book.add(bid(1, 50, 10));
+
+    book.amend_in_place(OrderId{1}, bid(2, 50, 10));
+
+    EXPECT_EQ(resting_ids(book, Side::Buy), std::vector{OrderId{2}});
+    EXPECT_EQ(resting_quantity(book, Side::Buy), 10);
+}
+
+// The bound is what remains, not what the original started with.
+TEST(OrderBookTest, AmendInPlaceOfAPartiallyFilledOrderIsBoundByItsRemainder) {
+    OrderBook book;
+    book.add(ask(1, 50, 10));
+    static_cast<void>(book.fill_best(Side::Sell, Quantity{4}));
+
+    book.amend_in_place(OrderId{1}, ask(2, 50, 6));
+
+    const auto found = book.find(OrderId{2});
+    ASSERT_TRUE(found.has_value());
+    EXPECT_EQ(found->original_quantity, Quantity{6});
+    EXPECT_EQ(found->remaining_quantity, Quantity{6});
+    EXPECT_TRUE(book_invariants_hold(book));
 }
 
 // --- Fail-fast on internal invariant violations -----------------------------
@@ -396,6 +445,105 @@ TEST(OrderBookDeathTest, AddingAFullyFilledOrderAborts) {
             Order filled = bid(1, 50, 10);
             filled.reduce_quantity(Quantity{10});
             book.add(filled);
+        },
+        "OME_ASSERT failed");
+}
+
+// fill_best is preconditioned on a populated side: the engine only calls it
+// after seeing a crossing maker, so an empty side is an engine bug.
+TEST(OrderBookDeathTest, FillBestOnAnEmptySideAborts) {
+    EXPECT_DEATH(
+        {
+            OrderBook book;
+            book.add(bid(1, 50, 10));
+            static_cast<void>(book.fill_best(Side::Sell, Quantity{10}));
+        },
+        "OME_ASSERT failed");
+}
+
+TEST(OrderBookDeathTest, AZeroFillAborts) {
+    EXPECT_DEATH(
+        {
+            OrderBook book;
+            book.add(ask(1, 50, 10));
+            static_cast<void>(book.fill_best(Side::Sell, Quantity::zero()));
+        },
+        "OME_ASSERT failed");
+}
+
+// amend_in_place trusts the engine to have checked the replace already; each
+// precondition it would otherwise silently violate must abort instead.
+
+TEST(OrderBookDeathTest, AmendingAnOrderThatIsNotLiveAborts) {
+    EXPECT_DEATH(
+        {
+            OrderBook book;
+            book.add(bid(1, 50));
+            book.amend_in_place(OrderId{9}, bid(2, 50, 5));
+        },
+        "OME_ASSERT failed");
+}
+
+TEST(OrderBookDeathTest, AmendingIntoAnIdThatIsAlreadyLiveAborts) {
+    EXPECT_DEATH(
+        {
+            OrderBook book;
+            book.add(bid(1, 50));
+            book.add(bid(2, 50));
+            book.amend_in_place(OrderId{1}, bid(2, 50, 5));
+        },
+        "OME_ASSERT failed");
+}
+
+TEST(OrderBookDeathTest, AmendingUnderTheOriginalsOwnIdAborts) {
+    EXPECT_DEATH(
+        {
+            OrderBook book;
+            book.add(bid(1, 50));
+            book.amend_in_place(OrderId{1}, bid(1, 50, 5));
+        },
+        "OME_ASSERT failed");
+}
+
+TEST(OrderBookDeathTest, AmendingWithAFilledReplacementAborts) {
+    EXPECT_DEATH(
+        {
+            OrderBook book;
+            book.add(bid(1, 50));
+            Order filled = bid(2, 50, 5);
+            filled.reduce_quantity(Quantity{5});
+            book.amend_in_place(OrderId{1}, filled);
+        },
+        "OME_ASSERT failed");
+}
+
+TEST(OrderBookDeathTest, AmendingAcrossSidesAborts) {
+    EXPECT_DEATH(
+        {
+            OrderBook book;
+            book.add(bid(1, 50));
+            book.amend_in_place(OrderId{1}, ask(2, 50, 5));
+        },
+        "OME_ASSERT failed");
+}
+
+TEST(OrderBookDeathTest, AmendingToAnotherPriceAborts) {
+    EXPECT_DEATH(
+        {
+            OrderBook book;
+            book.add(bid(1, 50));
+            book.amend_in_place(OrderId{1}, bid(2, 51, 5));
+        },
+        "OME_ASSERT failed");
+}
+
+TEST(OrderBookDeathTest, AmendingAboveTheRemainingQuantityAborts) {
+    EXPECT_DEATH(
+        {
+            OrderBook book;
+            book.add(ask(1, 50, 10));
+            static_cast<void>(book.fill_best(Side::Sell, Quantity{4}));
+            book.amend_in_place(OrderId{1}, ask(2, 50, 7));
         },
         "OME_ASSERT failed");
 }

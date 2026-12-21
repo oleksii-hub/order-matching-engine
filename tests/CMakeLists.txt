@@ -12,7 +12,7 @@ set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
 # core/       value types
-# book/       OrderBook and PriceLevel, without the matcher (spec 9.5)
+# book/       OrderBook and PriceLevel, without the matcher
 # validation/ boundary input validation
 # matching/   one file per matching behaviour
 # properties/ what must hold for *every* input, not one chosen one
@@ -35,9 +35,13 @@ add_executable(ome_tests
         matching/test_price_time_priority.cpp
         matching/test_sweep.cpp
         matching/test_cancel.cpp
-        matching/test_engine_move.cpp
+        matching/test_entity_semantics.cpp
         matching/test_rejection.cpp
         matching/test_trades.cpp
+        matching/test_time_in_force.cpp
+        matching/test_market_order.cpp
+        matching/test_replace.cpp
+        matching/test_live_order_limit.cpp
 
         properties/test_invariants.cpp
         properties/test_differential.cpp

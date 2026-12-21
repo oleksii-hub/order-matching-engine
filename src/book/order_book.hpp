@@ -14,6 +14,7 @@
 #include <optional>
 #include <type_traits>
 #include <unordered_map>
+#include <utility>
 
 namespace ome {
 
@@ -51,6 +52,7 @@ public:
     template <LevelVisitor Visitor> void for_each_level(Side side, Visitor visit) const noexcept;
 
 private:
+    decltype(auto) with_levels(this auto& self, Side side, auto&& f) noexcept;
     auto* best_price_level(this auto& self, Side side) noexcept;
     void pop_best(Side side) noexcept;
 
@@ -59,27 +61,26 @@ private:
     std::unordered_map<OrderId, PriceLevel::iterator> live_orders_;
 };
 
-auto* OrderBook::best_price_level(this auto& self, Side side) noexcept {
-    auto front = [](auto& levels) { return levels.empty() ? nullptr : &levels.begin()->second; };
+decltype(auto) OrderBook::with_levels(this auto& self, Side side, auto&& f) noexcept {
+    return side == Side::Buy ? std::forward<decltype(f)>(f)(self.bids_)
+                             : std::forward<decltype(f)>(f)(self.asks_);
+}
 
-    return side == Side::Buy ? front(self.bids_) : front(self.asks_);
+auto* OrderBook::best_price_level(this auto& self, Side side) noexcept {
+    return self.with_levels(side, [](auto& levels) noexcept {
+        return levels.empty() ? nullptr : &levels.begin()->second;
+    });
 }
 
 template <LevelVisitor Visitor>
 void OrderBook::for_each_level(Side side, Visitor visit) const noexcept {
-    auto walk = [&](const auto& levels) {
+    with_levels(side, [&](const auto& levels) noexcept {
         for (const auto& [price, level] : levels) {
             if (visit(price, level) == LevelScan::Stop) {
                 return;
             }
         }
-    };
-
-    if (side == Side::Buy) {
-        walk(bids_);
-    } else {
-        walk(asks_);
-    }
+    });
 }
 
 inline std::int64_t OrderBook::live_order_count() const noexcept {

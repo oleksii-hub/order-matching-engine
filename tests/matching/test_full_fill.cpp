@@ -13,25 +13,25 @@ using FullFillTest = EngineTest;
 TEST_F(FullFillTest, BuyerFullyFilledByOneMakerEmptiesTheBook) {
     ASSERT_TRUE(rest(1, Side::Sell, 50, 100));
 
-    const auto trades = submit(2, Side::Buy, 50, 100).trades;
+    const auto trades = submit(2, Side::Buy, 50, 100).trades();
 
     ASSERT_EQ(trades.size(), 1u);
     EXPECT_EQ(trades.front().maker_order_id, OrderId{1});
     EXPECT_EQ(trades.front().taker_order_id, OrderId{2});
     EXPECT_EQ(trades.front().quantity, Quantity{100});
-    EXPECT_TRUE(book().is_empty(Side::Buy));
-    EXPECT_TRUE(book().is_empty(Side::Sell));
+    EXPECT_TRUE(is_empty(book(), Side::Buy));
+    EXPECT_TRUE(is_empty(book(), Side::Sell));
 }
 
 TEST_F(FullFillTest, SellerFullyFilledByOneMakerEmptiesTheBook) {
     ASSERT_TRUE(rest(1, Side::Buy, 50, 100));
 
-    const auto trades = submit(2, Side::Sell, 50, 100).trades;
+    const auto trades = submit(2, Side::Sell, 50, 100).trades();
 
     ASSERT_EQ(trades.size(), 1u);
     EXPECT_EQ(trades.front().maker_order_id, OrderId{1});
-    EXPECT_TRUE(book().is_empty(Side::Buy));
-    EXPECT_TRUE(book().is_empty(Side::Sell));
+    EXPECT_TRUE(is_empty(book(), Side::Buy));
+    EXPECT_TRUE(is_empty(book(), Side::Sell));
 }
 
 // A taker with no remainder must not be inserted, not even briefly.
@@ -40,7 +40,7 @@ TEST_F(FullFillTest, AFullyFilledTakerNeverRests) {
 
     submit(2, Side::Buy, 50, 100);
 
-    EXPECT_FALSE(book().contains(OrderId{2}));
+    EXPECT_FALSE(contains(book(), OrderId{2}));
     EXPECT_FALSE(find_resting(book(), OrderId{2}).has_value());
 }
 
@@ -50,18 +50,18 @@ TEST_F(FullFillTest, AFullyFilledMakerLeavesTheBook) {
 
     submit(3, Side::Buy, 50, 100);
 
-    EXPECT_FALSE(book().contains(OrderId{1}));
-    EXPECT_EQ(book().best_ask_price(), Price{51});
+    EXPECT_FALSE(contains(book(), OrderId{1}));
+    EXPECT_EQ(best_ask_price(book()), Price{51});
 }
 
 TEST_F(FullFillTest, ATakerPricedThroughTheBookFillsAtMakerPrices) {
     ASSERT_TRUE(rest(1, Side::Sell, 48, 100));
 
-    const auto trades = submit(2, Side::Buy, 60, 100).trades;
+    const auto trades = submit(2, Side::Buy, 60, 100).trades();
 
     ASSERT_EQ(trades.size(), 1u);
     EXPECT_EQ(trades.front().price, Price{48});
-    EXPECT_TRUE(book().is_empty(Side::Sell));
+    EXPECT_TRUE(is_empty(book(), Side::Sell));
 }
 
 } // namespace

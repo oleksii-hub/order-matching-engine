@@ -4,6 +4,8 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 // One price level: a FIFO queue of orders and nothing else. It knows no prices
@@ -18,8 +20,8 @@ Order order(std::uint64_t id, std::int64_t quantity = 10) {
 
 std::vector<OrderId> ids(const PriceLevel& level) {
     std::vector<OrderId> result;
-    for (const auto& o : level.orders()) {
-        result.push_back(o.order_id());
+    for (const Order& queued : level) {
+        result.push_back(queued.id());
     }
     return result;
 }
@@ -28,7 +30,7 @@ TEST(PriceLevelTest, ANewLevelIsEmpty) {
     const PriceLevel level;
 
     EXPECT_TRUE(level.empty());
-    EXPECT_TRUE(level.orders().empty());
+    EXPECT_EQ(level.begin(), level.end());
 }
 
 TEST(PriceLevelTest, AddedOrdersQueueInArrivalOrder) {
@@ -103,32 +105,28 @@ TEST(PriceLevelTest, FrontExposesTheQueuedOrderForMutation) {
     level.front().reduce_quantity(Quantity{40});
 
     EXPECT_EQ(level.front().remaining_quantity(), Quantity{60});
-    EXPECT_EQ(level.orders().front().remaining_quantity(), Quantity{60});
+    EXPECT_EQ(level.begin()->remaining_quantity(), Quantity{60});
 }
 
-TEST(PriceLevelTest, OrdersCarriesFullOrderState) {
+TEST(PriceLevelTest, IterationCarriesFullOrderState) {
     PriceLevel level;
     level.add(Order{OrderId{5}, Side::Sell, Price{4250}, Quantity{80}});
 
-    const auto snapshot = level.orders();
+    const std::vector<Order> snapshot(level.begin(), level.end());
 
     ASSERT_EQ(snapshot.size(), 1u);
-    EXPECT_EQ(snapshot.front().order_id(), OrderId{5});
+    EXPECT_EQ(snapshot.front().id(), OrderId{5});
     EXPECT_EQ(snapshot.front().side(), Side::Sell);
     EXPECT_EQ(snapshot.front().price(), Price{4250});
     EXPECT_EQ(snapshot.front().original_quantity(), Quantity{80});
     EXPECT_EQ(snapshot.front().remaining_quantity(), Quantity{80});
 }
 
-// orders() hands out copies: a caller cannot reach into the queue through it.
-TEST(PriceLevelTest, OrdersReturnsACopy) {
-    PriceLevel level;
-    level.add(order(1, 100));
-
-    auto snapshot = level.orders();
-    snapshot.front().reduce_quantity(Quantity{100});
-
-    EXPECT_EQ(level.front().remaining_quantity(), Quantity{100});
+// Iteration is read-only: a caller cannot reach into the queue through it.
+TEST(PriceLevelTest, IterationCannotMutateTheQueue) {
+    static_assert(
+        std::is_same_v<decltype(*std::declval<const PriceLevel&>().begin()), const Order&>);
+    SUCCEED();
 }
 
 #if OME_ASSERTS_ENABLED

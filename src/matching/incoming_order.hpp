@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/order.hpp"
 #include "core/order_id.hpp"
 #include "core/price.hpp"
 #include "core/quantity.hpp"
@@ -51,6 +52,19 @@ public:
         return time_in_force_ == TimeInForce::GoodTillCancel ? limit_price_ : std::nullopt;
     }
 
+    // Keeps the submitted quantity as the original, so a later replace can tell
+    // how much has already executed.
+    [[nodiscard]] constexpr std::optional<Order> resting_order() const noexcept {
+        const auto price = resting_price();
+        if (!price) {
+            return std::nullopt;
+        }
+
+        Order resting{id_, side_, *price, original_quantity_};
+        resting.reduce_quantity(original_quantity_ - remaining_quantity_);
+        return resting;
+    }
+
     [[nodiscard]] constexpr Quantity original_quantity() const noexcept {
         return original_quantity_;
     }
@@ -71,7 +85,6 @@ public:
         return remaining_quantity_ != original_quantity_;
     }
 
-    // A market order crosses any opposite-side order.
     [[nodiscard]] constexpr bool crosses(Price maker_price) const noexcept {
         if (!limit_price_) {
             return true;

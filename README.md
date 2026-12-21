@@ -34,7 +34,9 @@ against them.
   ever thrown.
 - Range-checks price and quantity at the boundary, bounds the number of live
   orders, and rejects any order id the engine has accepted before, whether or
-  not that order is still live.
+  not that order is still live. The live-order bound defaults to `MaxLiveOrders`
+  and can be set lower through `EngineConfig` when the engine is constructed,
+  never higher.
 
 The engine is deliberately scoped to the matching core: single-threaded, one
 instrument, no participant identity. Performance work, concurrency, persistence,
@@ -156,8 +158,8 @@ src/
                 — header-only
   api/          what crosses the engine's boundary: OrderRequest,
                 ReplaceRequest, SubmitResult, ReplaceResult, OrderSnapshot,
-                OrderError, and the MaxPrice / MaxQuantity / MaxLiveOrders
-                limits
+                OrderError, EngineConfig, and the MaxPrice / MaxQuantity /
+                MaxLiveOrders limits
   book/         OrderBook, PriceLevel — the book's state
   matching/     MatchingEngine — the matching logic
   validation/   boundary input validation
