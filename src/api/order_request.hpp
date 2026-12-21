@@ -15,7 +15,7 @@ struct OrderRequest {
     std::optional<std::int64_t> price;
     std::int64_t quantity{};
     OrderType type = OrderType::Limit;
-    std::optional<TimeInForce> time_in_force;
+    std::optional<TimeInForce> time_in_force = std::nullopt;
 };
 
 } // namespace ome
