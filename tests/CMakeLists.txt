@@ -17,6 +17,7 @@ FetchContent_MakeAvailable(googletest)
 # matching/   one file per matching behaviour
 # properties/ what must hold for *every* input, not one chosen one
 # build/      the build configuration the suite itself depends on
+# bench/      the measurement code, whose mistakes would look like results
 add_executable(ome_tests
         core/test_quantity.cpp
         core/test_price.cpp
@@ -46,6 +47,8 @@ add_executable(ome_tests
         properties/test_invariants.cpp
         properties/test_differential.cpp
         properties/test_determinism.cpp
+
+        bench/test_statistics.cpp
 )
 
 # tests/support/ holds test-only helpers, included as <support/...>.
@@ -55,6 +58,7 @@ target_link_libraries(ome_tests
         PRIVATE
         ome::core
         ome::inspection
+        ome::bench_support
         ome::warnings
         GTest::gtest_main
 )

@@ -82,7 +82,7 @@ jobs:
 
       - name: Check formatting
         run: |
-          find src tests \( -name '*.hpp' -o -name '*.cpp' \) -print0 \
+          find src bench tests \( -name '*.hpp' -o -name '*.cpp' \) -print0 \
             | xargs -0 -r clang-format --dry-run --Werror
 
   # Static analysis over src/. Pinned through requirements-dev.txt for the same

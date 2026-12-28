@@ -1,0 +1,6 @@
+# Disabled on purpose:
+#   bugprone-exception-escape -- a benchmark that cannot print or allocate has
+#                           nothing useful left to do, so it may terminate
+InheritParentConfig: true
+Checks: -bugprone-exception-escape
+HeaderFilterRegex: '.*[/\\]bench[/\\].*'

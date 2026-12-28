@@ -165,6 +165,7 @@ src/
   validation/   boundary input validation
   inspection/   read-only book views for tests and diagnostics
   diagnostics/  the OME_ASSERT macro
+bench/          performance measurement programs, never linked into the engine
 tests/          GoogleTest suites, one file per behavior domain
 docs/spec.md    the v1 product specification (source of truth)
 docs/spec-v2.md the v2 amendments to it
