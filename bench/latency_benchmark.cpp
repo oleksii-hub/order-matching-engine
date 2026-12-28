@@ -131,7 +131,8 @@ struct Record {
 
 [[nodiscard]] RunResult run_once(const OrderFlow& flow, Ticks interval) {
     MatchingEngine engine;
-    RunResult run{.latencies = std::vector<Latency>(flow.measured.size())};
+    RunResult run;
+    run.latencies.resize(flow.measured.size());
     const auto check = [&run](OperationKind kind, const auto& result) noexcept {
         run.unexpected_outcomes += is_expected(kind, result) ? 0U : 1U;
     };
