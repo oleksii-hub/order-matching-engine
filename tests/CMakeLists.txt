@@ -50,6 +50,7 @@ add_executable(ome_tests
 
         bench/test_order_flow.cpp
         bench/test_outcome_check.cpp
+        bench/test_paced_timer.cpp
         bench/test_statistics.cpp
 )
 

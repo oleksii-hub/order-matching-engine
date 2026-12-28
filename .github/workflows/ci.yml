@@ -63,6 +63,30 @@ jobs:
       - name: Test
         run: ctest --preset ${{ matrix.preset }}
 
+  # Proves the measurement programs still build and run. It never judges how fast
+  # they are: a shared runner is too noisy for a latency threshold to mean much.
+  bench:
+    name: bench
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-14 ninja-build
+
+      - name: Configure
+        env:
+          CXX: g++-14
+        run: cmake --preset bench -DOME_WARNINGS_AS_ERRORS=ON
+
+      - name: Build
+        run: cmake --build --preset bench
+
+      - name: Run briefly
+        run: ./build/bench/bench/latency_benchmark --quick
+
   # Formatting is a separate job on purpose: it needs no compiler, finishes in
   # seconds, and a formatting failure should never be confused with a broken
   # build. The version comes from requirements-dev.txt, the same pin developers
@@ -85,7 +109,7 @@ jobs:
           find src bench tests \( -name '*.hpp' -o -name '*.cpp' \) -print0 \
             | xargs -0 -r clang-format --dry-run --Werror
 
-  # Static analysis over src/. Pinned through requirements-dev.txt for the same
+  # Static analysis over src/ and bench/. Pinned through requirements-dev.txt for the same
   # reason as clang-format: findings change between versions. Tests are not
   # built, so configuring needs no GoogleTest download.
   clang-tidy:
@@ -107,11 +131,11 @@ jobs:
       - name: Configure
         env:
           CXX: g++-14
-        run: cmake --preset debug -DOME_BUILD_TESTS=OFF
+        run: cmake --preset debug -DOME_BUILD_TESTS=OFF -DOME_BUILD_BENCHMARKS=ON
 
       - name: Run clang-tidy
         run: |
-          find src -name '*.cpp' -print0 \
+          find src bench -name '*.cpp' -print0 \
             | xargs -0 -r clang-tidy -p build/debug --quiet \
                 --extra-arg=-Wno-unknown-warning-option
 
@@ -131,9 +155,9 @@ jobs:
       - name: Compile each header alone
         run: |
           status=0
-          for header in $(find src -name '*.hpp' | sort); do
-            if ! echo "#include <${header#src/}>" \
-                 | g++-14 -std=c++23 -Isrc -fsyntax-only -xc++ - 2>/tmp/err; then
+          for header in $(find src bench -name '*.hpp' | sort); do
+            if ! echo "#include <${header#*/}>" \
+                 | g++-14 -std=c++23 -Isrc -Ibench -fsyntax-only -xc++ - 2>/tmp/err; then
               echo "::error file=${header}::header is not self-contained"
               cat /tmp/err
               status=1

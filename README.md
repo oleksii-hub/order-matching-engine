@@ -98,6 +98,7 @@ with the `release-noassert` settings. It has no test preset:
 cmake --preset bench
 cmake --build --preset bench
 ./build/bench/bench/timer_check
+./build/bench/bench/latency_benchmark --csv results.csv
 ```
 
 ### Assertions
@@ -145,7 +146,7 @@ cmake --preset ci && cmake --build --preset ci && ctest --preset ci
 
 ### Continuous integration
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs six jobs on every
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs seven jobs on every
 push and pull request. They are separate jobs rather than steps, so a failure
 names the property that broke:
 
@@ -154,6 +155,7 @@ names the property that broke:
 | `ci`               | undefined behaviour, memory errors, any new warning         |
 | `debug`            | plain correctness, on the fastest path to a result          |
 | `release-noassert` | logic that only held because an assertion propped it up, and bugs that appear only under `-O2` |
+| `bench`            | a benchmark that no longer builds or runs; never a slow one |
 | `clang-format`     | formatting drift                                            |
 | `clang-tidy`       | bug patterns, naming drift, and misuse the compiler accepts |
 | `headers`          | a header leaning on includes its first includer happened to pull in |
