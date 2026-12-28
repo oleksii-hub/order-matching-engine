@@ -50,7 +50,7 @@ static_assert(per_block(OperationKind::PassiveSubmit) ==
 
 [[nodiscard]] constexpr Block ordered_block() noexcept {
     Block block{};
-    auto next = block.begin();
+    OperationKind* next = block.data();
     for (const MixEntry& entry : OperationMix) {
         next = std::fill_n(next, entry.per_block, entry.kind);
     }

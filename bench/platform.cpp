@@ -29,8 +29,8 @@ bool pin_current_thread(unsigned int processor) noexcept {
 }
 
 bool raise_priority() noexcept {
-    constexpr int HighPriority = -10;
-    return setpriority(PRIO_PROCESS, 0, HighPriority) == 0;
+    constexpr int high_priority = -10;
+    return setpriority(PRIO_PROCESS, 0, high_priority) == 0;
 }
 
 #endif
