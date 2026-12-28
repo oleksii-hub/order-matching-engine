@@ -12,3 +12,24 @@ target_link_libraries(ome_bench_support
         PRIVATE
         ome::warnings
 )
+
+if (OME_BUILD_BENCHMARKS)
+    add_library(ome_bench_machine STATIC
+            timer.cpp
+    )
+
+    target_link_libraries(ome_bench_machine
+            PUBLIC
+            ome::bench_support
+            PRIVATE
+            ome::warnings
+    )
+
+    add_executable(timer_check timer_check.cpp)
+
+    target_link_libraries(timer_check
+            PRIVATE
+            ome_bench_machine
+            ome::warnings
+    )
+endif ()

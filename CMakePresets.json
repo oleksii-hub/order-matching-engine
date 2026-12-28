@@ -61,6 +61,15 @@
         "CMAKE_BUILD_TYPE": "Release",
         "OME_FORCE_ASSERTS": "OFF"
       }
+    },
+    {
+      "name": "bench",
+      "displayName": "Benchmarks (release-noassert, no tests)",
+      "inherits": "release-noassert",
+      "cacheVariables": {
+        "OME_BUILD_TESTS": "OFF",
+        "OME_BUILD_BENCHMARKS": "ON"
+      }
     }
   ],
   "buildPresets": [
@@ -83,6 +92,10 @@
     {
       "name": "release-noassert",
       "configurePreset": "release-noassert"
+    },
+    {
+      "name": "bench",
+      "configurePreset": "bench"
     }
   ],
   "testPresets": [

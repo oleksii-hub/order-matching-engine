@@ -91,6 +91,15 @@ Five presets exist — `debug`, `asan`, `ci`, `release`, `release-noassert` — 
 available as a configure, build and test preset. Build output goes to
 `build/<preset>/`. See below for what `ci` and `release-noassert` are for.
 
+A sixth preset, `bench`, builds the performance measurement programs in `bench/`
+with the `release-noassert` settings. It has no test preset:
+
+```bash
+cmake --preset bench
+cmake --build --preset bench
+./build/bench/bench/timer_check
+```
+
 ### Assertions
 
 Internal invariants are guarded by `OME_ASSERT`, which is **on in every preset**,

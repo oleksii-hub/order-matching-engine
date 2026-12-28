@@ -75,6 +75,7 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_
 endif ()
 
 option(OME_BUILD_TESTS "Build tests" ON)
+option(OME_BUILD_BENCHMARKS "Build the performance measurement programs" OFF)
 option(OME_ENABLE_WARNINGS "Enable compiler warnings" ON)
 option(OME_ENABLE_SANITIZERS "Enable sanitizers in supported builds" OFF)
 
@@ -296,6 +297,6 @@ if (OME_BUILD_TESTS)
     add_subdirectory(tests)
 endif ()
 
-if (OME_BUILD_TESTS)
+if (OME_BUILD_TESTS OR OME_BUILD_BENCHMARKS)
     add_subdirectory(bench)
 endif ()
