@@ -1,4 +1,6 @@
 add_library(ome_bench_support STATIC
+        order_flow.cpp
+        outcome_check.cpp
         statistics.cpp
 )
 

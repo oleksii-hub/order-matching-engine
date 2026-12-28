@@ -48,6 +48,8 @@ add_executable(ome_tests
         properties/test_differential.cpp
         properties/test_determinism.cpp
 
+        bench/test_order_flow.cpp
+        bench/test_outcome_check.cpp
         bench/test_statistics.cpp
 )
 
