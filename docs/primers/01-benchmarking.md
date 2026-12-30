@@ -117,15 +117,17 @@ reports **response time** — say so explicitly in the baseline.
 Three properties matter: **resolution** (smallest distinguishable interval),
 **overhead** (cost of reading it), and **monotonicity** (never goes backwards).
 
-- **`std::chrono::steady_clock`** — monotonic by definition, portable, and the
-  right default. On Windows it's backed by `QueryPerformanceCounter`, typically
-  100ns resolution with overhead in the tens of nanoseconds. Start here.
-- **`rdtsc` / `rdtscp`** — reads the CPU's cycle counter directly. Sub-nanosecond
-  resolution, ~20–30 cycle overhead. On any modern CPU it's *invariant* (constant
-  rate regardless of frequency scaling), so it's usable — but you must calibrate
-  cycles to nanoseconds yourself, and it needs care around instruction reordering
-  (`rdtscp` and/or a fence, or the CPU may execute your timed work outside the
-  timed region).
+- **`std::chrono::steady_clock`** — monotonic by definition and portable. On
+  Windows it's backed by `QueryPerformanceCounter`, typically with 100ns
+  resolution: too coarse for operations that take a few hundred nanoseconds.
+- **`rdtsc` / `rdtscp`** — reads the CPU's time-stamp counter directly. The
+  counter does not always move one tick at a time: on this project's Ryzen it
+  advances in 10ns steps, and an empty measurement reads about 20ns. Measure
+  both on your machine (`timer_check` does). On any modern CPU it's *invariant*
+  (constant rate regardless of frequency scaling), so it's usable — but you must
+  calibrate ticks to nanoseconds yourself, and it needs care around instruction
+  reordering (`rdtscp` and/or a fence, or the CPU may execute your timed work
+  outside the timed region).
 
 **The overhead question that decides which you need:** if one operation takes
 ~500ns and the clock costs ~25ns, you have 5% measurement error — acceptable. If
@@ -135,8 +137,9 @@ note the tradeoff — batching destroys the distribution, giving you only a mean
 You cannot get both per-operation percentiles and negligible overhead on a 20ns
 operation; pick which question you're answering.
 
-For this engine, `submit` and `cancel` are comfortably above the clock's noise
-floor, so per-operation timing with `steady_clock` is the right starting point.
+For this engine, a typical `cancel` takes about 110ns and a resting `submit`
+about 390ns with a small book. `steady_clock` on Windows would round both to its
+100ns steps, so the harness times each operation with the time-stamp counter.
 
 ## 5. What the compiler does to your benchmark
 

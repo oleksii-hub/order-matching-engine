@@ -39,9 +39,30 @@ against them.
   never higher.
 
 The engine is deliberately scoped to the matching core: single-threaded, one
-instrument, no participant identity. Performance work, concurrency, persistence,
+instrument, no participant identity. Optimization, concurrency, persistence,
 venue rules and networking are deferred to later versions — see
 [`docs/spec-v2.md`](docs/spec-v2.md) §11.
+
+## Performance
+
+Time spent inside one call, before any optimization. p50 / p99 in ns, median of
+10 runs on a Ryzen 7 5800H laptop with Windows 10 and MSVC:
+
+| Operation            | 1,000 live orders | 100,000 live orders |
+|----------------------|------------------:|--------------------:|
+| Submit that rests    |         391 / 892 |         591 / 1,162 |
+| Take 1 maker         |         391 / 852 |           521 / 982 |
+| Sweep 10 makers      |     1,673 / 2,645 |       2,665 / 4,839 |
+| Cancel               |         110 / 190 |           351 / 862 |
+| Replace, keeps place |         291 / 761 |           451 / 972 |
+| Replace, moves       |         481 / 982 |         892 / 1,623 |
+
+Rarely, a call stalls while the set of accepted ids is resized, which delays
+every operation queued behind it. The set never shrinks and each resize takes
+about twice as long as the one before: about 30 ms at half a million accepted
+ids and 280 ms at four million.
+[`docs/benchmarks/v2-baseline.md`](docs/benchmarks/v2-baseline.md) has the
+method, the full distributions, response times and the limitations.
 
 ## Requirements
 
@@ -181,6 +202,7 @@ tests/          GoogleTest suites, one file per behavior domain
 docs/spec.md    the v1 product specification (source of truth)
 docs/spec-v2.md the v2 amendments to it
 docs/primers/   background notes written before the code they explain
+docs/benchmarks/ recorded measurements and how they were made
 ```
 
 Everything lives in the `ome` namespace. Dependency direction is
